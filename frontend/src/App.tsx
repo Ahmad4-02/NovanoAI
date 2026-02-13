@@ -1,20 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-// import DashboardLayout from "./layout/DashboardLayout";
 
-// import StudentsBoard from "./pages/StudentsBoard";
-// import AdmissionBoard from "./pages/AdmissionBoard";
-// import Programs from "./pages/Programs";
-// import Universities from "./pages/Universities";
-// import Dashboard from "./pages/Dashboard";
-// import Login from "./pages/Login";
-// import FinancePage from "./pages/Finance";
-// import SettingsPage from "./pages/Settings";
-// import NotificationPage from "./pages/Notification";
-// import Marketing from "./pages/Marketing";
-// import Chat from "./pages/Chat";
-// import ApplicationsBoard from "./pages/ApplicationsBoard";
-// import LeadsBoard from "./pages/Leads";
-// import Inbox from "./pages/Inbox";
+import DashboardLayout from "./layout/DashboardLayout";
+import Dashboard from "./pages/Dashboard";
+
 import Connect from "./pages/Connect";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Terms from "./pages/Terms";
@@ -41,21 +29,46 @@ function App() {
       />
 
       <Routes>
-        {/* ✅ Default: go directly to Connect */}
+        {/* ✅ Default */}
         <Route path="/" element={<Navigate to="/connect" replace />} />
 
-        {/* Connect */}
-        <Route path="/connect" element={<Connect />} />
+        {/* ✅ Pages that should show LEFT SIDEBAR */}
+        <Route element={<DashboardLayout />}>
+          <Route path="/connect" element={<Connect />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
+
+        {/* ✅ Public pages (NO sidebar) */}
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
-        {/* لاحقاً: Login */}
-        {/* <Route path="/login" element={<Login />} /> */}
 
-        {/* لاحقاً: Dashboard Layout */}
-        {/* <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/leads" element={<LeadsBoard />} />
+        {/* Not Found */}
+        <Route path="*" element={<Navigate to="/connect" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+
+// import StudentsBoard from "./pages/StudentsBoard";
+// import AdmissionBoard from "./pages/AdmissionBoard";
+// import Programs from "./pages/Programs";
+// import Universities from "./pages/Universities";
+
+// import Login from "./pages/Login";
+// import FinancePage from "./pages/Finance";
+// import SettingsPage from "./pages/Settings";
+// import NotificationPage from "./pages/Notification";
+// import Marketing from "./pages/Marketing";
+// import Chat from "./pages/Chat";
+// import ApplicationsBoard from "./pages/ApplicationsBoard";
+// import LeadsBoard from "./pages/Leads";
+// import Inbox from "./pages/Inbox";
+
+{/* <Route path="/leads" element={<LeadsBoard />} />
           <Route path="/students-board" element={<StudentsBoard />} />
           <Route path="/admission-board" element={<AdmissionBoard />} />
           <Route path="/programs" element={<Programs />} />
@@ -66,14 +79,4 @@ function App() {
           <Route path="/notification" element={<NotificationPage />} />
           <Route path="/marketing" element={<Marketing />} />
           <Route path="/chat" element={<Chat />} />
-          <Route path="/inbox" element={<Inbox />} />
-        </Route> */}
-
-        {/* Not Found -> Connect */}
-        <Route path="*" element={<Navigate to="/connect" replace />} />
-      </Routes>
-    </BrowserRouter>
-  );
-}
-
-export default App;
+          <Route path="/inbox" element={<Inbox />} /> */}

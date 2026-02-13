@@ -1,0 +1,115 @@
+/* src/pages/Dashboard.module.css */
+
+.page {
+  margin-left: 0;
+  padding: 2rem;
+  height: 100%;
+  background-color: #020617;
+  color: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+/* ⬅️ New CSS for the 11 Metrics Grid ⬅️ */
+.stagesGrid {
+  /* Displays at least 4 columns on large screens */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* ⬅️ Unified Card Styling ⬅️ */
+.stageCard {
+  background-color: #0a1128;
+  padding: 1rem;
+  border-radius: 1rem;
+  height: 120px;
+  border: 1px solid #1e293b;
+  text-align: center;
+}
+
+.stageCardTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #facc15; 
+}
+
+.stageCardCount {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-top: 0.5rem;
+}
+
+.sectionGrid {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 1rem;
+}
+
+.performanceCard,
+.activityCard {
+  background-color: #0a1128;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  border: 1px solid #1e293b;
+}
+
+.performanceTitle,
+.activityTitle {
+  font-size: 1.0rem;
+  font-weight: 600;
+  color: #facc15;
+  margin-bottom: 1rem;
+}
+
+/* ... (Rest of CSS remains the same) ... */
+
+.activityItem {
+  background-color: #0f172a;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #1e293b;
+  margin-bottom: 0.5rem;
+}
+
+.activityAction {
+  color: #facc15;
+  font-weight: 600;
+}
+
+.activityTime {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  margin-top: 0.25rem;
+}
+
+.noActivity {
+  opacity: 0.7;
+  font-size: 0.9rem;
+}
+
+/* ------------------------------------ */
+/* ⬅️ حل مشكلة الشريط الجانبي الأبيض ⬅️ */
+/* ------------------------------------ */
+
+/* قد تكون هذه الفئة في ملف CSS خارجي، ولكن إضافتها هنا قد تساعد إذا كان الشريط عنصر داخلي */
+.sidebarWhiteBackground {
+    background-color: transparent !important; /* لإزالة اللون الأبيض */
+    border-right: none !important; /* لإزالة أي حدود بيضاء قد تكون موجودة */
+    width: 0 !important; /* لضمان اختفاء المساحة التي يحتلها */
+    overflow: hidden !important;
+}

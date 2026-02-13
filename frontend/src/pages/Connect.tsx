@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import styles from "./Connect.module.css";
 
 
-const BACKEND = "http://localhost:3001";
+const BACKEND = "https://novanoai1.onrender.com";
 
 type ConnectedChannel = {
   id: string;

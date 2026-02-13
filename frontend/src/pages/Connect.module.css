@@ -1,0 +1,105 @@
+.container {
+  padding: 32px;
+  font-family: sans-serif;
+  color: white;
+  background: #111827;
+}
+
+.title {
+  margin-bottom: 20px;
+}
+
+.subTitle {
+  margin-bottom: 16px;
+  margin-top: 40px;
+}
+
+/* Buttons */
+.buttons {
+  place-content: center;
+  display: flex;
+  gap: 20px;
+}
+
+.btn {
+  padding: 12px 20px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  color: white;
+  font-weight: 500;
+  transition: 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+.facebook {
+  background: #1877f2;
+}
+
+.instagram {
+  background: #e1306c;
+}
+
+.whatsapp {
+  background: #25d366;
+}
+
+/* Table */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #111827;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.table thead {
+  background: #1f2937;
+}
+
+.table th,
+.table td {
+  padding: 12px;
+  text-align: left;
+}
+
+.table tbody tr {
+  border-top: 1px solid #374151;
+}
+
+.empty {
+  padding: 16px;
+  text-align: center;
+}
+
+/* Badge */
+.badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.facebook.badge {
+  background: #1877f2;
+}
+
+.instagram.badge {
+  background: #e1306c;
+}
+
+.whatsapp.badge {
+  background: #25d366;
+}
+
+.disconnect{
+  color: white;
+  place-content: center;
+  display: flex;
+  gap: 20px;
+  background: #e1306c;
+}

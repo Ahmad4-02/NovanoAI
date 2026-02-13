@@ -3,10 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "./layout/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
 
+import Login from "./pages/Login";
+
 import Connect from "./pages/Connect";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import Terms from "./pages/Terms";
-import DataDeletion from "./pages/DataDeletion";
 
 // 🔔 Toast
 import { Toaster } from "react-hot-toast";
@@ -29,30 +28,27 @@ function App() {
       />
 
       <Routes>
-        {/* ✅ Default */}
-        <Route path="/" element={<Navigate to="/connect" replace />} />
+        {/* Login */}
+        <Route path="/login" element={<Login />} />
 
-        {/* ✅ Pages that should show LEFT SIDEBAR */}
+        {/* Redirect root */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
+
+
+        {/* Dashboard Layout */}
         <Route element={<DashboardLayout />}>
-          <Route path="/connect" element={<Connect />} />
           <Route path="/dashboard" element={<Dashboard />} />
-        </Route>
-
-        {/* ✅ Public pages (NO sidebar) */}
-        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/data-deletion" element={<DataDeletion />} />
+          <Route path="/connect" element={<Connect />} />
+          </Route>
 
         {/* Not Found */}
-        <Route path="*" element={<Navigate to="/connect" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
 }
 
 export default App;
-
-
 // import StudentsBoard from "./pages/StudentsBoard";
 // import AdmissionBoard from "./pages/AdmissionBoard";
 // import Programs from "./pages/Programs";

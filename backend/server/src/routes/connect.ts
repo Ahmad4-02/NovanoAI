@@ -272,10 +272,7 @@ connectRouter.get("/channels", async (req, res) => {
   }
 });
 
-/**
- * DELETE /connect/channels/:id
- * body: { tenant_id }
- */
+
 connectRouter.delete("/channels/:id", async (req, res) => {
   try {
     const id = String(req.params.id || "");

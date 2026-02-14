@@ -13,13 +13,26 @@ export const connectRouter = Router();
 
 type Mode = "facebook" | "instagram" | "whatsapp";
 
+type DebugTokenResponse = {
+  data?: {
+    app_id?: string;
+    type?: string;
+    application?: string;
+    data_access_expires_at?: number;
+    expires_at?: number;
+    is_valid?: boolean;
+    scopes?: string[];
+    user_id?: string;
+  };
+};
+
 /* ===================================================== */
 /* Helpers                                               */
 /* ===================================================== */
 
 function closeTabHtml(
   status: "success" | "cancel" | "error",
-  extra?: Record<string, any>
+  extra?: Record<string, unknown>
 ) {
   const payload = { type: "META_CONNECT_RESULT", status, ...(extra || {}) };
   const payloadJson = JSON.stringify(payload).replace(/</g, "\\u003c");
@@ -108,9 +121,10 @@ connectRouter.get("/meta/callback", async (req, res) => {
   const code = String(req.query.code || "");
   const state = String(req.query.state || "");
   if (!code || !state) {
-    return res.status(200).type("html").send(
-      closeTabHtml("error", { reason: "missing_code_or_state" })
-    );
+    return res
+      .status(200)
+      .type("html")
+      .send(closeTabHtml("error", { reason: "missing_code_or_state" }));
   }
 
   try {
@@ -118,9 +132,10 @@ connectRouter.get("/meta/callback", async (req, res) => {
     const mode = (modeRaw || "facebook") as Mode;
 
     if (!tenant_id) {
-      return res.status(200).type("html").send(
-        closeTabHtml("error", { reason: "bad_state" })
-      );
+      return res
+        .status(200)
+        .type("html")
+        .send(closeTabHtml("error", { reason: "bad_state" }));
     }
 
     // 1) Exchange code -> user token
@@ -128,10 +143,10 @@ connectRouter.get("/meta/callback", async (req, res) => {
     const userAccessToken = tok.access_token;
 
     // 2) Debug token -> meta user id
-    const dbg = await debugToken(userAccessToken);
+    const dbg = (await debugToken(userAccessToken)) as DebugTokenResponse;
     const meta_user_id = String(dbg?.data?.user_id || "");
 
-    // 3) ✅ integration: update if exists else insert (بدون ما نكسر على unique)
+    // 3) ✅ integration: update if exists else insert
     const { data: existing, error: exErr } = await supabaseAdmin
       .from("integrations")
       .select("id")
@@ -183,7 +198,7 @@ connectRouter.get("/meta/callback", async (req, res) => {
     for (const p of pages) {
       if (!p.access_token) continue;
 
-      // subscribe للويبهوك (اختياري—لو بدك خليها للفيس فقط)
+      // subscribe للويبهوك (اختياري)
       await subscribeAppToPage(p.id, p.access_token).catch(() => {});
 
       if (mode === "facebook") {
@@ -219,16 +234,11 @@ connectRouter.get("/meta/callback", async (req, res) => {
       }
     }
 
-    return res.status(200).type("html").send(
-      closeTabHtml("success", { mode })
-    );
+    return res.status(200).type("html").send(closeTabHtml("success", { mode }));
   } catch (e: any) {
     console.error("META CALLBACK ERROR:", e?.response?.data || e);
-    const reason =
-      e?.message ? String(e.message) : "server_error";
-    return res.status(200).type("html").send(
-      closeTabHtml("error", { reason })
-    );
+    const reason = e?.message ? String(e.message) : "server_error";
+    return res.status(200).type("html").send(closeTabHtml("error", { reason }));
   }
 });
 

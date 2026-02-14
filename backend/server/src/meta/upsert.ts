@@ -8,17 +8,18 @@ export async function upsertFBMessage(args: {
   text: string | null;
   ts_iso: string | null;
 }) {
+  // 1) Find channel by page_id (كما اتفقتوا أن channels فيها page_id + access_token)
   const { data: ch, error: chErr } = await supabaseAdmin
     .from("channels")
     .select("*")
-    .eq("platform", "facebook")
-    .eq("external_id", args.page_id)
+    .eq("page_id", args.page_id)
     .limit(1)
     .maybeSingle();
 
   if (chErr) throw chErr;
   if (!ch) return; // الصفحة مش مربوطة عندك
 
+  // 2) Upsert conversation (unique: channel_id + external_thread_id)
   const { data: conv, error: convErr } = await supabaseAdmin
     .from("conversations")
     .upsert(
@@ -28,7 +29,7 @@ export async function upsertFBMessage(args: {
         external_thread_id: args.thread_id,
         participant_id: args.from_id || null,
         participant_name: null,
-        last_message_at: args.ts_iso,
+        last_message_at: args.ts_iso, // لازم يكون ISO string أو null (حسب schema)
       },
       { onConflict: "channel_id,external_thread_id" }
     )
@@ -37,18 +38,21 @@ export async function upsertFBMessage(args: {
 
   if (convErr) throw convErr;
 
-  await supabaseAdmin.from("messages").upsert(
+  // 3) Upsert message (unique: conversation_id + external_message_id)
+  const { error: msgErr } = await supabaseAdmin.from("messages").upsert(
     {
       tenant_id: ch.tenant_id,
       conversation_id: conv.id,
       external_message_id: args.message_id,
-      direction: "in",
+      direction: "in", // مهم توحيد القيم لاحقاً (in/out)
       sender_id: args.from_id || null,
       sender_name: null,
       text: args.text,
       attachments: null,
-      platform_ts: args.ts_iso,
+      platform_ts: args.ts_iso, // timestamp from platform
     },
     { onConflict: "conversation_id,external_message_id" }
   );
+
+  if (msgErr) throw msgErr;
 }

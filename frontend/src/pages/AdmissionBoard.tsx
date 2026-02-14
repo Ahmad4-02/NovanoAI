@@ -3,8 +3,9 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "../supabase/supabaseClient";
 import SortableCard from "../components/SortableCard";
 import styles from "./AdmissionBoard.module.css";
-import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
-import type { DroppableProvided, DroppableStateSnapshot } from "@hello-pangea/dnd";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import type { DropResult } from "@hello-pangea/dnd";
+
 
 // ⬅️ 1. إضافة حالة 'NewLead' ⬅️
 export const COLUMN_TITLES = {
@@ -414,7 +415,7 @@ export default function AdmissionBoard() {
                   </header>
 
                   <Droppable droppableId={columnId} isDropDisabled={isDragDisabled}>
-                    {(provided: DroppableProvided, snapshot: DroppableStateSnapshot) => (
+                    {(provided, snapshot) => (
                       <div
                         ref={provided.innerRef}
                         {...provided.droppableProps}

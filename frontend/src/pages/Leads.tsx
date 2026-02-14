@@ -3,7 +3,6 @@ import { supabase } from "../supabase/supabaseClient";
 import styles from "./Leads.module.css";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import LeadDetailsModal from "../components/LeadDetailsModal";
-import type { DroppableProvided } from "@hello-pangea/dnd";
 
 interface Lead {
   id: string;
@@ -92,7 +91,7 @@ const LeadsBoard = () => {
         >
           {STAGES.map((stage) => (
             <Droppable droppableId={stage} key={stage}>
-              {(provided: DroppableProvided) => (
+              {(provided) => (
                 <div
                   {...provided.droppableProps}
                   ref={provided.innerRef}

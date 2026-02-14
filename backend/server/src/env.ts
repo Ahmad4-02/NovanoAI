@@ -6,8 +6,14 @@ function req(name: string): string {
   return v;
 }
 
+function num(name: string, fallback: number) {
+  const raw = process.env[name];
+  const n = raw ? Number(raw) : fallback;
+  return Number.isFinite(n) ? n : fallback;
+}
+
 export const env = {
-  PORT: Number(process.env.PORT || 3001),
+  PORT: num("PORT", 3001),
 
   SUPABASE_URL: req("SUPABASE_URL"),
   SUPABASE_SERVICE_ROLE_KEY: req("SUPABASE_SERVICE_ROLE_KEY"),

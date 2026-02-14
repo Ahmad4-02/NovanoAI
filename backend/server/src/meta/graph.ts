@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { type AxiosResponse } from "axios";
 import { env } from "../env.js";
 
 const GRAPH = "https://graph.facebook.com/v20.0";
@@ -10,25 +10,31 @@ export type TokenResponse = {
 };
 
 export async function exchangeCodeForToken(code: string): Promise<TokenResponse> {
-  const { data } = await axios.get<TokenResponse>(`${GRAPH}/oauth/access_token`, {
-    params: {
-      client_id: env.META_APP_ID,
-      client_secret: env.META_APP_SECRET,
-      redirect_uri: env.META_REDIRECT_URI,
-      code,
-    },
-  });
-  return data;
+  const response: AxiosResponse<TokenResponse> = await axios.get<TokenResponse>(
+    `${GRAPH}/oauth/access_token`,
+    {
+      params: {
+        client_id: env.META_APP_ID,
+        client_secret: env.META_APP_SECRET,
+        redirect_uri: env.META_REDIRECT_URI,
+        code,
+      },
+    }
+  );
+
+  const body: TokenResponse = response.data;
+  return body;
 }
 
-export async function debugToken(inputToken: string) {
-  const { data } = await axios.get(`${GRAPH}/debug_token`, {
+export async function debugToken(inputToken: string): Promise<unknown> {
+  const response: AxiosResponse<unknown> = await axios.get<unknown>(`${GRAPH}/debug_token`, {
     params: {
       input_token: inputToken,
       access_token: `${env.META_APP_ID}|${env.META_APP_SECRET}`,
     },
   });
-  return data;
+
+  return response.data;
 }
 
 export type InstagramBusinessAccount = {
@@ -43,14 +49,21 @@ export type FBPage = {
   instagram_business_account?: InstagramBusinessAccount | null;
 };
 
-/**
- * listUserPages
- * mode:
- * - "facebook": نجيب صفحات + access_token
- * - "instagram": نجيب صفحات + access_token + instagram_business_account{id,username}
- *
- * (ملاحظة: IG business مربوط بصفحة FB، لذلك نرجع صفحات وفيها IG إن وجد)
- */
+type GraphAccountsResponse = {
+  data: Array<{
+    id: string;
+    name: string;
+    access_token?: string;
+    instagram_business_account?: {
+      id: string;
+      username?: string;
+    } | null;
+  }>;
+  paging?: {
+    next?: string;
+  };
+};
+
 export async function listUserPages(
   userAccessToken: string,
   mode: "facebook" | "instagram" = "facebook"
@@ -60,33 +73,55 @@ export async function listUserPages(
       ? "id,name,access_token,instagram_business_account{id,username}"
       : "id,name,access_token";
 
-  const { data } = await axios.get(`${GRAPH}/me/accounts`, {
-    params: {
-      access_token: userAccessToken,
-      fields,
-    },
-  });
+  const result: FBPage[] = [];
 
-  const pages = (data?.data || []) as any[];
-  return pages.map((p) => ({
-  id: String(p.id),
-  name: String(p.name),
-  access_token: p.access_token,
-  instagram_business_account: p.instagram_business_account
-    ? {
-        id: String(p.instagram_business_account.id),
-        ...(p.instagram_business_account.username
-          ? { username: String(p.instagram_business_account.username) }
-          : {}),
-      }
-    : null,
-}));
+  let nextUrl: string | null = `${GRAPH}/me/accounts`;
 
+  // أول طلب يحتاج params، بعد ذلك paging.next يحتويها كلها
+  let params: Record<string, string> | null = {
+    access_token: userAccessToken,
+    fields,
+  };
+
+  while (nextUrl) {
+    const response: AxiosResponse<GraphAccountsResponse> =
+      await axios.get<GraphAccountsResponse>(nextUrl, { params });
+
+    const body: GraphAccountsResponse = response.data;
+
+    for (const p of body.data) {
+      result.push({
+        id: String(p.id),
+        name: String(p.name),
+        access_token: p.access_token,
+        instagram_business_account: p.instagram_business_account
+          ? {
+              id: String(p.instagram_business_account.id),
+              ...(p.instagram_business_account.username
+                ? { username: String(p.instagram_business_account.username) }
+                : {}),
+            }
+          : null,
+      });
+    }
+
+    nextUrl = body.paging?.next ?? null;
+    params = null;
+  }
+
+  return result;
 }
 
-export async function subscribeAppToPage(pageId: string, pageAccessToken: string) {
-  const { data } = await axios.post(`${GRAPH}/${pageId}/subscribed_apps`, null, {
-    params: { access_token: pageAccessToken },
-  });
-  return data;
+export async function subscribeAppToPage(
+  pageId: string,
+  pageAccessToken: string,
+  subscribed_fields: string = "messages,messaging_postbacks"
+): Promise<unknown> {
+  const response: AxiosResponse<unknown> = await axios.post(
+    `${GRAPH}/${pageId}/subscribed_apps`,
+    null,
+    { params: { access_token: pageAccessToken, subscribed_fields } }
+  );
+
+  return response.data;
 }

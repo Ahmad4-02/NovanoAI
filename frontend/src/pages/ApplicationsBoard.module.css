@@ -1,0 +1,67 @@
+/* ===== Page ===== */
+.container {
+  padding: 24px;
+  color: white;
+}
+
+/* ===== Header ===== */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* ===== Card Table Wrapper ===== */
+.tableWrapper {
+  background: linear-gradient(180deg, #020617, #0f172a);
+  border-radius: 14px;
+  overflow-x: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* ===== Table ===== */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+/* ===== Header Row ===== */
+.theadRow {
+  background-color: #020617;
+  border-bottom: 1px solid #1f2937;
+}
+
+.th {
+  padding: 14px 16px;
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ===== Body Rows ===== */
+.row:hover {
+  background-color: #020617;
+}
+
+.td {
+  padding: 14px 16px;
+  white-space: nowrap;
+}
+
+.bold {
+  font-weight: 600;
+}
+
+/* ===== Empty / Loading ===== */
+.center {
+  text-align: center;
+  padding: 20px;
+  color: #9ca3af;
+}

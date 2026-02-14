@@ -1,0 +1,159 @@
+.container {
+  padding: 2rem;
+  background-color: #020617;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4rem; /* مساحة أكبر بسبب بروز الشعارات */
+}
+
+.title { font-size: 1.5rem; font-weight: 700; color: white; }
+.subtitle { color: #64748b; font-size: 0.8rem; }
+
+.filterBar { display: flex; gap: 10px; }
+
+.searchWrapper { position: relative; display: flex; align-items: center; }
+.searchIcon { position: absolute; left: 10px; color: #64748b; }
+
+.searchInput {
+  padding: 0.5rem 1rem 0.5rem 2rem;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  color: white;
+  font-size: 0.85rem;
+  width: 200px;
+}
+
+.selectFilter {
+  padding: 0.5rem;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  color: white;
+  font-size: 0.85rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); /* مربعات أصغر */
+  gap: 4rem 1.5rem; /* مساحة عمودية كبيرة للشعارات المرتفعة */
+}
+
+.card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  position: relative;
+  transition: transform 0.2s;
+  display: flex;
+  flex-direction: column;
+  padding-top: 35px; /* مساحة داخلية لتعويض بروز الشعار */
+}
+
+.card:hover {
+  transform: translateY(5px);
+  border-color: #3b82f6;
+}
+
+/* الشعار الدائري في المنتصف */
+.circularLogoWrapper {
+  position: absolute;
+  top: -35px; /* يرفع الدائرة نصفها خارج المربع */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+.logoCircle {
+  width: 70px;
+  height: 70px;
+  background: white;
+  border-radius: 50%;
+  border: 4px solid #0f172a; /* الإطار الذي يعطي شكل القفل */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+}
+
+.logoCircle img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.cardBody {
+  padding: 1.25rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.uniName {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 0.75rem;
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.infoGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 1.25rem;
+}
+
+.infoItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.cardFooter {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #1e293b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.currency {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.link {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.link:hover { color: #3b82f6; }
+
+.center {
+  color: #64748b;
+  text-align: center;
+  padding: 4rem;
+}

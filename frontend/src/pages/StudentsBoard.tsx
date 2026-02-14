@@ -1,0 +1,308 @@
+import { useEffect, useState } from "react";
+
+import {
+  getStudents,
+  insertStudent,
+  deleteStudent,
+  updateStudent,
+} from "../student/api";
+
+import type { Student, NewStudentForm } from "../student/types";
+import StudentForm from "../student/StudentForm";
+import { StudentDetailsModal } from "../student/components";
+import ApplyForm from "../student/ApplyForm";
+
+import styles from "./StudentsBoard.module.css";
+
+/* ===================== */
+/* Initial Form State    */
+/* ===================== */
+const EMPTY_FORM: NewStudentForm = {
+  FullName: "",
+  PassportNumber: "",
+  Nationality: "",
+  Gender: "",
+  PhoneNumber: "",
+  Email: "",
+  DateofBirth: "",
+  PlaceofBirth: "",
+  FatherName: "",
+  MotherName: "",
+  HighSchoolName: "",
+  HighSchoolCountry: "",
+  Grade: "",
+  AppliedDegree: "",
+  RegistrarName: "",
+  ApplicationStatus: "New",
+
+  University: null,
+  ProgramName: null,
+  Major: null,
+  StartDate: null,
+
+  PhotoFile: null,
+  PassportFile: null,
+  TranscriptFile: null,
+  YOSFile: null,
+  LanguageFile: null,
+  DiplomaFile: null,
+};
+
+export default function StudentsBoard() {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  /* Student Form (Add / Edit) */
+  const [showStudentForm, setShowStudentForm] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [currentStudentId, setCurrentStudentId] = useState<number | null>(null);
+  const [form, setForm] = useState<NewStudentForm>(EMPTY_FORM);
+
+  /* Apply Form */
+  const [showApplyForm, setShowApplyForm] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+
+  /* Details */
+  const [showDetails, setShowDetails] = useState(false);
+
+  /* Messages */
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [msgType, setMsgType] = useState<"success" | "error" | "">("");
+
+  useEffect(() => {
+    loadStudents();
+  }, []);
+
+  /* ===================== */
+  /* Data loading          */
+  /* ===================== */
+  async function loadStudents() {
+    setLoading(true);
+    const data = await getStudents();
+    setStudents(data);
+    setLoading(false);
+  }
+
+  /* ===================== */
+  /* Handlers              */
+  /* ===================== */
+  function openDetailsModal(student: Student) {
+    setSelectedStudent(student);
+    setShowDetails(true);
+  }
+
+  function handleApply(student: Student) {
+    setSelectedStudent(student);
+    setShowApplyForm(true);
+  }
+
+  function handleEdit(student: Student) {
+    setIsEditing(true);
+    setCurrentStudentId(student.id);
+
+    const editForm: NewStudentForm = {
+      FullName: student.FullName ?? "",
+      PassportNumber: student.PassportNumber ?? "",
+      Nationality: student.Nationality ?? "",
+      Gender: student.Gender ?? "",
+      PhoneNumber: student.PhoneNumber ?? "",
+      Email: student.Email ?? "",
+      DateofBirth: student.DateofBirth ?? "",
+      PlaceofBirth: student.PlaceofBirth ?? "",
+      FatherName: student.FatherName ?? "",
+      MotherName: student.MotherName ?? "",
+      HighSchoolName: student.HighSchoolName ?? "",
+      HighSchoolCountry: student.HighSchoolCountry ?? "",
+      Grade: student.Grade ? String(student.Grade) : "",
+      AppliedDegree: student.AppliedDegree ?? "",
+      RegistrarName: student.RegistrarName ?? "",
+      ApplicationStatus: student.ApplicationStatus ?? "New",
+
+      University: student.University ?? null,
+      ProgramName: student.ProgramName ?? null,
+      Major: student.Major ?? null,
+      StartDate: student.StartDate ?? null,
+
+      PhotoFile: null,
+      PassportFile: null,
+      TranscriptFile: null,
+      YOSFile: null,
+      LanguageFile: null,
+      DiplomaFile: null,
+    };
+
+    setForm(editForm);
+    setShowStudentForm(true);
+  }
+
+  async function handleAddStudent(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+
+    const result = await insertStudent(form);
+
+    if (result.success) {
+      setMsg("Student added successfully!");
+      setMsgType("success");
+      handleCloseStudentForm();
+      loadStudents();
+    } else {
+      setMsg("Error adding student: " + result.message);
+      setMsgType("error");
+    }
+
+    setSaving(false);
+  }
+
+  async function handleUpdateStudent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentStudentId) return;
+
+    setSaving(true);
+    const result = await updateStudent(currentStudentId, form);
+
+    if (result.success) {
+      setMsg("Student updated successfully!");
+      setMsgType("success");
+      handleCloseStudentForm();
+      loadStudents();
+    } else {
+      setMsg("Error updating student: " + result.message);
+      setMsgType("error");
+    }
+
+    setSaving(false);
+  }
+
+  async function handleDelete(id: number) {
+    if (!window.confirm("Are you sure you want to delete this student?")) return;
+
+    setLoading(true);
+    const result = await deleteStudent(id);
+
+    if (result.success) {
+      loadStudents();
+    } else {
+      alert("Error deleting student: " + result.message);
+      setLoading(false);
+    }
+  }
+
+  function handleCloseStudentForm() {
+    setShowStudentForm(false);
+    setIsEditing(false);
+    setCurrentStudentId(null);
+    setForm(EMPTY_FORM);
+    setMsg("");
+    setMsgType("");
+  }
+
+  /* ===================== */
+  /* Render                */
+  /* ===================== */
+  return (
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <h1 className={styles.title}>Students Board</h1>
+
+        <button
+          className={styles.addButton}
+          onClick={() => setShowStudentForm(true)}
+        >
+          + Add Student
+        </button>
+      </div>
+
+      <div className={styles.tableContainer}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Full Name</th>
+              <th>Passport</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>University</th>
+              <th>Program</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={8} className={styles.loadingText}>
+                  Loading students...
+                </td>
+              </tr>
+            ) : students.length === 0 ? (
+              <tr>
+                <td colSpan={8} className={styles.loadingText}>
+                  No students found.
+                </td>
+              </tr>
+            ) : (
+              students.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.id}</td>
+                  <td>{s.FullName}</td>
+                  <td>{s.PassportNumber}</td>
+                  <td>{s.PhoneNumber}</td>
+                  <td>{s.Email}</td>
+                  <td>{s.University || "-"}</td>
+                  <td>{s.ProgramName || "-"}</td>
+
+                  <td className={styles.actionsCell}>
+                    <button onClick={() => openDetailsModal(s)}>
+                      Details
+                    </button>
+
+                    <button onClick={() => handleEdit(s)}>
+                      Edit
+                    </button>
+
+                    <button onClick={() => handleApply(s)}>
+                      {s.ProgramName ? "Edit Admission" : "Apply"}
+                    </button>
+
+                    <button onClick={() => handleDelete(s.id)}>
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {showStudentForm && (
+        <StudentForm
+          form={form}
+          setForm={setForm}
+          saving={saving}
+          onClose={handleCloseStudentForm}
+          onSubmit={isEditing ? handleUpdateStudent : handleAddStudent}
+          msg={msg}
+          msgType={msgType}
+          isEditing={isEditing}
+        />
+      )}
+
+      {showApplyForm && selectedStudent && (
+        <ApplyForm
+          student={selectedStudent}
+          onClose={() => setShowApplyForm(false)}
+        />
+      )}
+
+      {showDetails && selectedStudent && (
+        <StudentDetailsModal
+          student={selectedStudent}
+          onClose={() => setShowDetails(false)}
+        />
+      )}
+    </div>
+  );
+}

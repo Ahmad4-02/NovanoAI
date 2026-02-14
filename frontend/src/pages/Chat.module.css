@@ -1,0 +1,322 @@
+/* =========================
+   GLOBAL LAYOUT
+========================= */
+.shell {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 300px 1fr 320px;
+  gap: 12px;
+  padding: 12px;
+  background: linear-gradient(180deg, #0a1326, #050913);
+  color: #e6ecf5;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.left,
+.center,
+.right {
+  background: rgba(10, 18, 34, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* =========================
+   LEFT – INBOX
+========================= */
+.left {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.searchInput {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #e6ecf5;
+}
+
+.pills {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.pill {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6ecf5;
+  cursor: pointer;
+}
+
+.pillActive {
+  background: #2ad67d;
+  color: #052014;
+}
+
+.inboxList {
+  overflow-y: auto;
+}
+
+/* ===== Conversation Card ===== */
+.convCard {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  position: relative;
+}
+
+.convCardActive {
+  outline: 1.5px solid rgba(70, 140, 255, 0.6);
+}
+
+.unreadDot {
+  width: 8px;
+  height: 8px;
+  background: #2ad67d;
+  border-radius: 50%;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #2f6bff;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+}
+
+.convBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.convTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.convName {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kebab {
+  font-size: 18px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.convMeta {
+  font-size: 12px;
+  opacity: 0.75;
+  display: flex;
+  gap: 6px;
+}
+
+.stagePill {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 8px;
+  background: rgba(255, 90, 130, 0.18);
+  color: #ffdbe6;
+  width: fit-content;
+}
+
+/* ===== Context Menu ===== */
+.menu {
+  position: absolute;
+  top: 32px;
+  right: 8px;
+  background: #0b142a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.menuItem {
+  padding: 10px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* =========================
+   CENTER – CHAT
+========================= */
+.center {
+  display: flex;
+  flex-direction: column;
+}
+
+.messagesArea {
+  flex: 1;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.bubbleRow {
+  display: flex;
+}
+
+.rowOut {
+  justify-content: flex-end;
+}
+
+.rowIn {
+  justify-content: flex-start;
+}
+
+.bubble {
+  max-width: 55%;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.bubbleOut {
+  background: rgba(45, 110, 255, 0.25);
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.composerInput {
+  flex: 1;
+  padding: 9px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  color: white;
+}
+
+.sendBtn {
+  padding: 0 16px;
+  border-radius: 10px;
+  background: #2f6bff;
+  color: white;
+  border: none;
+}
+
+/* =========================
+   RIGHT – INFO
+========================= */
+.right {
+  padding: 12px;
+}
+
+/* ===== WhatsApp-like Row ===== */
+.chatRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  position: relative;
+}
+
+.chatRow:hover {
+  background: rgba(255,255,255,0.06);
+}
+
+.chatRowActive {
+  background: rgba(70,140,255,0.18);
+}
+
+.chatAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #2f6bff;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+}
+
+.chatContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.chatTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chatName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chatTime {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.chatBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chatPreview {
+  font-size: 13px;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.unreadBadge {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2ad67d;
+}
+
+.msgStatus {
+  font-size: 12px;
+  margin-top: 4px;
+  text-align: right;
+  opacity: 0.7;
+}
+
+.check {
+  font-size: 13px;
+  letter-spacing: -2px;
+}
+
+.checkDelivered {
+  color: #b0b0b0;
+}
+
+.checkRead {
+  color: #4fc3ff;
+}

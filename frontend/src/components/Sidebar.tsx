@@ -116,7 +116,7 @@ export default function Sidebar() {
 
       {/* Menu Items */}
       <nav className="flex-1 px-3 mt-4 overflow-y-auto no-scrollbar">
-        <ul className="space-y-1">
+        <ul className="space-y-1 list-none p-0 m-0">
           {menuItems.map((item, index) => (
             <li key={index}>
               <NavLink

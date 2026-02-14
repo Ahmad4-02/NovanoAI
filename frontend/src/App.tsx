@@ -6,7 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 
 import Connect from "./pages/Connect";
-
+import Chat from "./pages/Chat";
 // 🔔 Toast
 import { Toaster } from "react-hot-toast";
 
@@ -39,6 +39,7 @@ function App() {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/connect" element={<Connect />} />
+          <Route path="/chat" element={<Chat />} />
           </Route>
 
         {/* Not Found */}

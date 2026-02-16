@@ -14,6 +14,7 @@ export interface Student {
   Email: string | null;
 
   AppliedDegree: string | null;
+  referred_by?: number | null;
   HighSchoolName: string | null;
   HighSchoolCountry: string | null;
   Grade: number | null;
@@ -52,6 +53,7 @@ export interface NewStudentForm {
   Grade: string;
 
   AppliedDegree: string;
+  referred_by: number | null;
   RegistrarName: string;
   ApplicationStatus: string;
 

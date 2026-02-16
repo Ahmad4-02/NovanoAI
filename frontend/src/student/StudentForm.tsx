@@ -1,6 +1,6 @@
 // src/student/StudentForm.tsx (Final Verified TypeScript Code with isEditing support)
 
-import type { Dispatch, SetStateAction, FormEvent } from "react";
+import React, { type Dispatch, type SetStateAction, type FormEvent } from "react";
 import type { NewStudentForm } from "./types";
 import { X, Save } from "lucide-react";
 
@@ -15,6 +15,8 @@ interface Props {
   msgType: "success" | "error" | "";
   // ⬅️ إضافة الخاصية isEditing: boolean
   isEditing?: boolean; 
+  supervisors: any[];
+
 }
 
 // ----------------------------------------------------
@@ -28,6 +30,7 @@ export default function StudentForm({
   msg,
   msgType,
   isEditing = false, // ⬅️ تحديد قيمة افتراضية لـ isEditing
+  supervisors
 }: Props) {
   
   // دالة لتغيير قيم النموذج
@@ -190,6 +193,23 @@ export default function StudentForm({
                         className="w-full p-2 bg-dark1 border border-gray-600 rounded text-sm text-white"
                     />
                 </InputWrapper>
+                {/* */}
+{/* Referred By (Supervisor) Dropdown */}
+<InputWrapper label="Referred By (Supervisor)">
+    <select 
+        name="referred_by" 
+        value={form.referred_by || ""} 
+        onChange={(e) => setForm(prev => ({...prev, referred_by: Number(e.target.value) || null}))} 
+        className="w-full p-2 bg-dark1 border border-gray-600 rounded text-sm text-white"
+    >
+        <option value="">Direct Registration (NovaEdu)</option>
+        {supervisors && supervisors.map((sup) => (
+            <option key={sup.id} value={sup.id}>
+                {sup.Name}
+            </option>
+        ))}
+    </select>
+</InputWrapper>
 
             </div>
 

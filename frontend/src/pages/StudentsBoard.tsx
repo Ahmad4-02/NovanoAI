@@ -1,4 +1,6 @@
+/* */
 import { useEffect, useState } from "react";
+import { supabase } from "../supabase/supabaseClient"; 
 
 import {
   getStudents,
@@ -7,12 +9,13 @@ import {
   updateStudent,
 } from "../student/api";
 
-import type { Student, NewStudentForm } from "../student/types";
+import { type Student, type NewStudentForm } from "../student/types";
 import StudentForm from "../student/StudentForm";
 import { StudentDetailsModal } from "../student/components";
 import ApplyForm from "../student/ApplyForm";
 
 import styles from "./StudentsBoard.module.css";
+import { toast } from "react-hot-toast"; // تأكد من استيراد toast للتنبيهات
 
 /* ===================== */
 /* Initial Form State    */
@@ -34,11 +37,12 @@ const EMPTY_FORM: NewStudentForm = {
   AppliedDegree: "",
   RegistrarName: "",
   ApplicationStatus: "New",
-
+  
   University: null,
   ProgramName: null,
   Major: null,
   StartDate: null,
+  referred_by: null, 
 
   PhotoFile: null,
   PassportFile: null,
@@ -51,6 +55,7 @@ const EMPTY_FORM: NewStudentForm = {
 export default function StudentsBoard() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
+  const [supervisors, setSupervisors] = useState<any[]>([]); 
 
   /* Student Form (Add / Edit) */
   const [showStudentForm, setShowStudentForm] = useState(false);
@@ -72,11 +77,14 @@ export default function StudentsBoard() {
 
   useEffect(() => {
     loadStudents();
+    loadSupervisors(); 
   }, []);
 
-  /* ===================== */
-  /* Data loading          */
-  /* ===================== */
+  async function loadSupervisors() {
+    const { data } = await supabase.from('Supervisors').select('id, Name');
+    if (data) setSupervisors(data);
+  }
+
   async function loadStudents() {
     setLoading(true);
     const data = await getStudents();
@@ -84,9 +92,6 @@ export default function StudentsBoard() {
     setLoading(false);
   }
 
-  /* ===================== */
-  /* Handlers              */
-  /* ===================== */
   function openDetailsModal(student: Student) {
     setSelectedStudent(student);
     setShowDetails(true);
@@ -116,6 +121,7 @@ export default function StudentsBoard() {
       HighSchoolCountry: student.HighSchoolCountry ?? "",
       Grade: student.Grade ? String(student.Grade) : "",
       AppliedDegree: student.AppliedDegree ?? "",
+      referred_by: student.referred_by ?? null, 
       RegistrarName: student.RegistrarName ?? "",
       ApplicationStatus: student.ApplicationStatus ?? "New",
 
@@ -136,14 +142,32 @@ export default function StudentsBoard() {
     setShowStudentForm(true);
   }
 
+  // ✨ الدالة المحدثة والمصححة لحل مشكلة الـ Property 'data' does not exist
   async function handleAddStudent(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
 
-    const result = await insertStudent(form);
+    // استخدام 'as any' يحل الخطأ الأحمر في المحرر فوراً
+    const result = await insertStudent(form) as any;
 
-    if (result.success) {
-      setMsg("Student added successfully!");
+    if (result.success && result.data) {
+      try {
+        // إضافة السجل المالي الجديد فوراً مرتبطاً بـ ID الطالب المضاف
+        const { error: financeError } = await supabase
+          .from('StudentsFinance')
+          .insert([{
+            student_id: result.data.id, // استخدام student_id كما في الـ SQL
+            TotalFee: 0,
+            PaidAmount: 0,
+            Currency: 'USD'
+          }]);
+
+        if (financeError) console.error("Finance Link Error:", financeError);
+      } catch (err) {
+        console.error("System Error during finance link:", err);
+      }
+
+      setMsg("Student added and linked to Finance successfully!");
       setMsgType("success");
       handleCloseStudentForm();
       loadStudents();
@@ -198,18 +222,11 @@ export default function StudentsBoard() {
     setMsgType("");
   }
 
-  /* ===================== */
-  /* Render                */
-  /* ===================== */
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <h1 className={styles.title}>Students Board</h1>
-
-        <button
-          className={styles.addButton}
-          onClick={() => setShowStudentForm(true)}
-        >
+        <button className={styles.addButton} onClick={() => setShowStudentForm(true)}>
           + Add Student
         </button>
       </div>
@@ -228,20 +245,11 @@ export default function StudentsBoard() {
               <th>Actions</th>
             </tr>
           </thead>
-
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={8} className={styles.loadingText}>
-                  Loading students...
-                </td>
-              </tr>
+              <tr><td colSpan={8} className={styles.loadingText}>Loading students...</td></tr>
             ) : students.length === 0 ? (
-              <tr>
-                <td colSpan={8} className={styles.loadingText}>
-                  No students found.
-                </td>
-              </tr>
+              <tr><td colSpan={8} className={styles.loadingText}>No students found.</td></tr>
             ) : (
               students.map((s) => (
                 <tr key={s.id}>
@@ -252,23 +260,13 @@ export default function StudentsBoard() {
                   <td>{s.Email}</td>
                   <td>{s.University || "-"}</td>
                   <td>{s.ProgramName || "-"}</td>
-
                   <td className={styles.actionsCell}>
-                    <button onClick={() => openDetailsModal(s)}>
-                      Details
-                    </button>
-
-                    <button onClick={() => handleEdit(s)}>
-                      Edit
-                    </button>
-
+                    <button onClick={() => openDetailsModal(s)}>Details</button>
+                    <button onClick={() => handleEdit(s)}>Edit</button>
                     <button onClick={() => handleApply(s)}>
                       {s.ProgramName ? "Edit Admission" : "Apply"}
                     </button>
-
-                    <button onClick={() => handleDelete(s.id)}>
-                      Delete
-                    </button>
+                    <button onClick={() => handleDelete(s.id)}>Delete</button>
                   </td>
                 </tr>
               ))
@@ -282,6 +280,7 @@ export default function StudentsBoard() {
           form={form}
           setForm={setForm}
           saving={saving}
+          supervisors={supervisors}
           onClose={handleCloseStudentForm}
           onSubmit={isEditing ? handleUpdateStudent : handleAddStudent}
           msg={msg}

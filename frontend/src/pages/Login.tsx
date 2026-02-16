@@ -14,25 +14,22 @@ const Login = () => {
   e.preventDefault();
   setError("");
 
-  // 1) تسجيل الدخول عبر Supabase Auth
+  const cleanEmail = email.trim();
+
   const { data: authData, error: loginError } =
     await supabase.auth.signInWithPassword({
-      email,
+      email: cleanEmail,
       password,
     });
 
-  if (loginError) {
-    setError("خطأ: تأكد من الإيميل أو كلمة المرور");
+  if (loginError || !authData.user) {
+    console.error("LOGIN ERROR:", loginError);
+    setError(loginError?.message || "تعذر تسجيل الدخول");
     return;
   }
 
   const user = authData.user;
 
-  console.log("USER ID:", user.id);
-  console.log("USER OBJECT:", user);
-
-
-  // 2) جلب بيانات المستخدم من جدول UsersTable
   const { data: profile, error: profileError } = await supabase
     .from("UsersTable")
     .select("*")
@@ -40,7 +37,8 @@ const Login = () => {
     .single();
 
   if (profileError || !profile) {
-    setError("لا يوجد ملف بيانات مرتبط بهذا الحساب");
+    console.error("PROFILE ERROR:", profileError);
+    setError(profileError?.message || "لا يوجد ملف بيانات مرتبط بهذا الحساب");
     return;
   }
 

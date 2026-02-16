@@ -1,6 +1,8 @@
+/* src/pages/Leads.module.css */
+
 .container {
   padding: 32px;
-  background-color: #020617; /* لون الخلفية الداكن */
+  background-color: #020617; /* لون الخلفية الداكن الأساسي للسيستم */
   min-height: 100vh;
   overflow: hidden;
 }
@@ -21,12 +23,13 @@
 .column {
   min-width: 320px;
   max-width: 320px;
-  background-color: #0b1120;
+  background-color: #0b1120; /* لون الأعمدة المتناسق مع السايدبار */
   border-radius: 16px;
   padding: 20px;
   border: 1px solid #1e293b;
   height: fit-content;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: background-color 0.2s ease;
 }
 
 .columnHeader {
@@ -47,26 +50,32 @@
   border: 1px solid #334155;
 }
 
+/* --- تطوير الكارت ليكون أكثر فخامة --- */
 .card {
-  background-color: #1e293b;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid #334155;
+  background: linear-gradient(145deg, #111827, #0f172a); /* تدرج لوني يعطي عمق */
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid #1e293b;
+  border-left: 4px solid #d4a373; /* خط ذهبي جانبي لتمييز الـ Leads */
   transition: all 0.2s ease-in-out;
+  cursor: grab;
 }
 
 .card:hover {
-  border-color: #3b82f6;
-  background-color: #242f44;
-  transform: translateY(-2px);
+  border-color: #d4a373; /* تحول الحدود للذهبي عند التمرير */
+  background-color: #1e293b;
+  transform: translateY(-4px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
 }
 
 .cardFooter {
   margin-top: 12px;
   padding-top: 8px;
   border-top: 1px solid #334155;
-  color: #60a5fa;
+  color: #d4a373; /* لون نص ذهبي */
   font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
 }
 
 .emptyState {
@@ -77,16 +86,19 @@
   color: #475569;
   font-size: 14px;
 }
-/* أضف هذا لملف الـ CSS الحالي */
+
+/* --- حالة السحب (Dragging State) --- */
 .dragging {
-  background-color: #2d3748 !important;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
-  border-color: #60a5fa !important;
-  transform: scale(1.05);
+  background-color: #1e293b !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  border-color: #d4a373 !important;
+  transform: scale(1.05) rotate(2deg); /* تأثير ميلان بسيط عند السحب */
   z-index: 1000;
+  cursor: grabbing;
 }
 
-/* لضمان سلاسة حركة الأعمدة عند السحب */
-.column {
-  transition: background-color 0.2s ease;
+/* --- تنسيقات إضافية للأزرار داخل الكارت --- */
+.card button {
+  margin-top: 10px;
+  letter-spacing: 0.5px;
 }

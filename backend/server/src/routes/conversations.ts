@@ -42,23 +42,28 @@ router.get("/", async (_req, res) => {
       participant_avatar: string | null;
       last_message_at: string | null;
       unread_count: number | null;
+      lead_id: string | null;
       messages?: MsgRow[] | null;
     };
 
     const rows = (data ?? []) as ConvRow[];
 
     const mapped = rows.map((c) => {
-      const lastMsg = c.messages?.[0];
+  const lastMsg = c.messages?.[0];
 
-      return {
-        id: c.id,
-        name: c.participant_name ?? c.participant_id ?? "Unknown",
-        avatar: c.participant_avatar ?? null,
-        lastText: lastMsg?.text ?? "",
-        lastAt: c.last_message_at,
-        unread: c.unread_count ?? 0,
-      };
-    });
+  return {
+    id: c.id,
+    name: c.participant_name ?? c.participant_id ?? "Unknown",
+    avatar: c.participant_avatar ?? null,
+    lastText: lastMsg?.text ?? "",
+    lastAt: c.last_message_at,
+    unread: c.unread_count ?? 0,
+
+    // ✅ أضف هذا
+    leadId: c.lead_id ?? null,
+    external_user_id: c.participant_id ?? null,
+  };
+});
 
     return res.json(mapped);
   } catch (err) {

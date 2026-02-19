@@ -27,12 +27,15 @@ export async function exchangeCodeForToken(code: string): Promise<TokenResponse>
 }
 
 export async function debugToken(inputToken: string): Promise<unknown> {
-  const response: AxiosResponse<unknown> = await axios.get<unknown>(`${GRAPH}/debug_token`, {
-    params: {
-      input_token: inputToken,
-      access_token: `${env.META_APP_ID}|${env.META_APP_SECRET}`,
-    },
-  });
+  const response: AxiosResponse<unknown> = await axios.get<unknown>(
+    `${GRAPH}/debug_token`,
+    {
+      params: {
+        input_token: inputToken,
+        access_token: `${env.META_APP_ID}|${env.META_APP_SECRET}`,
+      },
+    }
+  );
 
   return response.data;
 }
@@ -111,21 +114,49 @@ export async function listUserPages(
 
   return result;
 }
+
+/**
+ * Tries to fetch a sender profile (name + avatar) using Graph API.
+ *
+ * Notes:
+ * - Messenger PSID often supports: name, first_name, last_name, profile_pic
+ * - Some objects may expose avatar as: picture{url} instead of profile_pic
+ * - IG messaging may expose username rather than name depending on the ID/scope
+ */
 export async function getSenderProfile(
   senderId: string,
   pageAccessToken: string
 ): Promise<{ name: string | null; profile_pic: string | null }> {
-  const response = await axios.get(`${GRAPH}/${senderId}`, {
-    params: {
-      fields: "name,profile_pic",
-      access_token: pageAccessToken,
-    },
-  });
+  try {
+    const response = await axios.get(`${GRAPH}/${senderId}`, {
+      params: {
+        // be permissive: different IDs return different subsets
+        fields: "name,first_name,last_name,username,profile_pic,picture{url}",
+        access_token: pageAccessToken,
+      },
+    });
 
-  return {
-    name: response.data?.name ?? null,
-    profile_pic: response.data?.profile_pic ?? null,
-  };
+    const data: any = response.data ?? {};
+
+    const composedName =
+      (typeof data.name === "string" && data.name.trim()) ||
+      (typeof data.username === "string" && data.username.trim()) ||
+      [data.first_name, data.last_name].filter(Boolean).join(" ").trim() ||
+      null;
+
+    const profilePic =
+      (typeof data.profile_pic === "string" && data.profile_pic.trim()) ||
+      (typeof data.picture?.data?.url === "string" && data.picture.data.url.trim()) ||
+      null;
+
+    return {
+      name: composedName,
+      profile_pic: profilePic,
+    };
+  } catch {
+    // If Graph refuses (permissions / wrong ID type / token issues), don't crash callers.
+    return { name: null, profile_pic: null };
+  }
 }
 
 export async function subscribeAppToPage(

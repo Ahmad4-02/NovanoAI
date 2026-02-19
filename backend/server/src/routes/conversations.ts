@@ -5,7 +5,7 @@ const router = Router();
 
 router.get("/", async (_req, res) => {
   try {
-    // نجيب المحادثات + آخر رسالة لكل محادثة (بدون تحميل كل الرسائل)
+    // ✅ نجيب المحادثات + آخر رسالة فقط لكل محادثة (بدون تحميل كل الرسائل)
     const { data, error } = await supabaseAdmin
       .from("conversations")
       .select(
@@ -22,10 +22,14 @@ router.get("/", async (_req, res) => {
         )
       `
       )
+      // ⚠️ مهم لو عندك multi-tenant: فعّل فلترة حسب tenant_id / channel_id
+      // .eq("tenant_id", tenantIdFromAuthOrHeader)
+      // .eq("channel_id", channelId)
+
       // ترتيب المحادثات حسب آخر رسالة
       .order("last_message_at", { ascending: false })
       // ترتيب الرسائل داخل كل محادثة بحيث أول عنصر يكون الأحدث
-      .order("created_at", { referencedTable: "messages", ascending: false });
+      .order("created_at", { referencedTable: "messages", ascending: false })
 
     if (error) throw error;
 

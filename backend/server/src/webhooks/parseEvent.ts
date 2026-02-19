@@ -4,11 +4,17 @@ export type ParsedIncoming =
   | {
       kind: "fb_ig_message";
       page_id: string;
-      thread_id: string; // غالباً PSID
+
+      /**
+       * Thread identifier we create to be stable across page/channel.
+       * Using sender_id alone can collide across different pages.
+       */
+      thread_id: string;
+
       message_id: string;
       from_id: string;
       text: string | null;
-      
+
       timestamp_ms?: number;
     }
   | {
@@ -24,6 +30,16 @@ function fallbackId() {
   return crypto.randomUUID();
 }
 
+/**
+ * Builds a stable thread id for FB/IG messages.
+ * We include both recipient (page/IG account) + sender, so threads don't collide across channels.
+ */
+function buildThreadId(senderId: string, recipientId: string) {
+  // format: <recipient>:<sender>
+  // (recipient is the page/ig business id that received the message)
+  return `${recipientId}:${senderId}`;
+}
+
 export function parseMetaWebhook(payload: any): ParsedIncoming[] {
   const out: ParsedIncoming[] = [];
   if (!payload) return out;
@@ -35,9 +51,17 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
     for (const entry of payload.entry) {
       const pageId = String(entry.id ?? "");
 
-      // Messenger/IG messages غالباً ضمن entry.messaging
+      // ---- Messenger style: entry.messaging ----
       for (const evt of entry.messaging ?? []) {
-        if (!evt?.message) continue; // ignore delivery/read/etc
+        // Ignore delivery/read/etc
+        if (!evt?.message) continue;
+
+        // Ignore echoes sent by the page itself
+        if (evt.message?.is_echo) continue;
+
+        const senderId = String(evt.sender?.id ?? "");
+        const recipientId = String(evt.recipient?.id ?? pageId);
+        const threadId = buildThreadId(senderId, recipientId);
 
         const mid = evt.message.mid ?? fallbackId();
         const text = evt.message.text ?? null;
@@ -45,16 +69,47 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
         out.push({
           kind: "fb_ig_message",
           page_id: pageId,
-          thread_id: String(evt.sender?.id ?? ""), // نخليها sender id كـ thread
+          thread_id: threadId,
           message_id: String(mid),
-          from_id: String(evt.sender?.id ?? ""),
+          from_id: senderId,
           text,
-          timestamp_ms: typeof evt.timestamp === "number"
-            ? evt.timestamp
-            : typeof entry.time === "number"
-            ? entry.time
-            : undefined,
+          timestamp_ms:
+            typeof evt.timestamp === "number"
+              ? evt.timestamp
+              : typeof entry.time === "number"
+              ? entry.time
+              : undefined,
         });
+      }
+
+      // ---- IG / other style: entry.changes[].value.messages ----
+      for (const change of entry.changes ?? []) {
+        const value = change?.value;
+        const messages = value?.messages ?? [];
+        for (const m of messages) {
+          // Common shapes: { id, from, text, timestamp }
+          const mid = String(m?.id ?? fallbackId());
+          const senderId = String(m?.from ?? "");
+          const recipientId = String(value?.metadata?.page_id ?? pageId);
+          const threadId = buildThreadId(senderId, recipientId);
+
+          const text =
+            (typeof m?.text === "string" ? m.text : null) ??
+            (m?.text?.body ?? null) ??
+            null;
+
+          const ts = m?.timestamp ? Number(m.timestamp) : undefined;
+
+          out.push({
+            kind: "fb_ig_message",
+            page_id: pageId,
+            thread_id: threadId,
+            message_id: mid,
+            from_id: senderId,
+            text,
+            timestamp_ms: Number.isFinite(ts) ? (ts as number) * 1000 : undefined,
+          });
+        }
       }
     }
     return out;
@@ -76,7 +131,7 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
         for (const m of messages) {
           const waId = String(m?.id ?? fallbackId());
           const from = String(m?.from ?? "");
-                    const ts = m?.timestamp ? Number(m.timestamp) : undefined;
+          const ts = m?.timestamp ? Number(m.timestamp) : undefined;
 
           const item: ParsedIncoming = {
             kind: "wa_message",
@@ -91,7 +146,6 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
           }
 
           out.push(item);
-
         }
       }
     }

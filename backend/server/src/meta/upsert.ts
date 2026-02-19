@@ -6,11 +6,10 @@ export async function upsertFBMessage(args: {
   thread_id: string;
   message_id: string;
   from_id: string;
-  from_name?: string | null;   
+  from_name?: string | null;
   text: string | null;
   ts_iso: string | null;
 }) {
-
   // 1) Find channel by page_id (كما اتفقتوا أن channels فيها page_id + access_token)
   const { data: ch, error: chErr } = await supabaseAdmin
     .from("channels")
@@ -21,18 +20,38 @@ export async function upsertFBMessage(args: {
 
   if (chErr) throw chErr;
   if (!ch) return; // الصفحة مش مربوطة عندك
-    let fromName = args.from_name ?? null;
-let fromAvatar: string | null = null;
 
-if (ch.access_token && args.from_id) {
-  try {
-    const prof = await getSenderProfile(args.from_id, ch.access_token);
-    fromName = fromName ?? prof.name ?? null;
-    fromAvatar = prof.profile_pic ?? null;
-  } catch {
-    // تجاهل إذا ما قدر يجيبها
+  // 1.5) (اختياري لكن مهم) اقرأ المحادثة الحالية إذا موجودة، حتى ما نمسح الاسم/الصورة القديمة
+  const { data: existingConv, error: existingConvErr } = await supabaseAdmin
+    .from("conversations")
+    .select("participant_name,participant_avatar")
+    .eq("channel_id", ch.id)
+    .eq("external_thread_id", args.thread_id)
+    .limit(1)
+    .maybeSingle();
+
+  if (existingConvErr) throw existingConvErr;
+
+  let fromName: string | null =
+    (args.from_name && args.from_name.trim()) ||
+    (existingConv?.participant_name ?? null);
+
+  let fromAvatar: string | null = existingConv?.participant_avatar ?? null;
+
+  // 1.6) Fetch profile from Graph if we can
+  if (ch.access_token && args.from_id) {
+    try {
+      const prof = await getSenderProfile(args.from_id, ch.access_token);
+
+      // لو الاسم فاضي، خذ من Graph
+      fromName = fromName || prof.name || null;
+
+      // لو Graph رجع صورة، حدّثها. إذا لا، خلّي القديمة.
+      fromAvatar = prof.profile_pic || fromAvatar || null;
+    } catch {
+      // تجاهل إذا ما قدر يجيبها
+    }
   }
-}
 
   // 2) Upsert conversation (unique: channel_id + external_thread_id)
   const { data: conv, error: convErr } = await supabaseAdmin

@@ -13,12 +13,16 @@ export async function exchangeCodeForToken(code: string) {
       code,
     },
   });
-  return data as { access_token: string; token_type?: string; expires_in?: number };
+
+  return data as {
+    access_token: string;
+    token_type?: string;
+    expires_in?: number;
+  };
 }
 
 /** Debug token to validate + extract user_id */
 export async function debugToken(inputToken: string) {
-  // app access token: app_id|app_secret
   const appAccessToken = `${env.META_APP_ID}|${env.META_APP_SECRET}`;
 
   const { data } = await axios.get(`${GRAPH}/debug_token`, {
@@ -43,9 +47,11 @@ export type MetaPage = {
   };
 };
 
-/** List pages the user manages (and IG business account if present) */
-export async function listUserPages(userAccessToken: string, mode: ListPagesMode) {
-  // For IG flow you still start from /me/accounts to get pages + ig business account
+/** List pages the user manages */
+export async function listUserPages(
+  userAccessToken: string,
+  mode: ListPagesMode
+) {
   const fields =
     mode === "instagram"
       ? "id,name,access_token,instagram_business_account{id,username}"
@@ -63,8 +69,10 @@ export async function listUserPages(userAccessToken: string, mode: ListPagesMode
 }
 
 /** Subscribe your app to a Page's webhooks */
-export async function subscribeAppToPage(pageId: string, pageAccessToken: string) {
-  // Subscribe to page webhooks. "subscribed_fields" can be added if you want specific events.
+export async function subscribeAppToPage(
+  pageId: string,
+  pageAccessToken: string
+) {
   const { data } = await axios.post(
     `${GRAPH}/${pageId}/subscribed_apps`,
     null,
@@ -74,44 +82,40 @@ export async function subscribeAppToPage(pageId: string, pageAccessToken: string
   return data;
 }
 
-/* existing function */
+/** ✅ Fetch Messenger user profile via PSID */
 export async function getSenderProfile(
   senderId: string,
   pageAccessToken: string
 ): Promise<{ name: string | null; profile_pic: string | null }> {
   try {
-    const response = await axios.get(`${GRAPH}/${senderId}`, {
+    const { data } = await axios.get(`${GRAPH}/${senderId}`, {
       params: {
-        fields:
-          "name,first_name,last_name,username,profile_pic,picture{url},picture.type(large)",
+        // ✅ Messenger PSID fields
+        fields: "first_name,last_name,profile_pic",
         access_token: pageAccessToken,
       },
     });
 
-    const data: any = response.data ?? {};
-
     const composedName =
-      (typeof data.name === "string" && data.name.trim()) ||
-      (typeof data.username === "string" && data.username.trim()) ||
-      [data.first_name, data.last_name].filter(Boolean).join(" ").trim() ||
-      null;
+      [data?.first_name, data?.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim() || null;
 
-    let profilePic: string | null = null;
+    const profilePic =
+      typeof data?.profile_pic === "string" && data.profile_pic.trim()
+        ? data.profile_pic.trim()
+        : null;
 
-    if (typeof data.profile_pic === "string" && data.profile_pic.trim()) {
-      profilePic = data.profile_pic.trim();
-    } else if (
-      typeof data.picture?.data?.url === "string" &&
-      data.picture.data.url.trim()
-    ) {
-      profilePic = data.picture.data.url.trim();
-    } else if (typeof data.picture?.url === "string" && data.picture.url.trim()) {
-      profilePic = data.picture.url.trim();
-    }
-
-    return { name: composedName, profile_pic: profilePic };
+    return {
+      name: composedName,
+      profile_pic: profilePic,
+    };
   } catch (error: any) {
-    console.error("Graph profile fetch failed:", error?.response?.data || error);
+    console.error(
+      "Graph profile fetch failed:",
+      error?.response?.data || error
+    );
     return { name: null, profile_pic: null };
   }
 }

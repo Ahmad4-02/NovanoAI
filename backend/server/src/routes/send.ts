@@ -1,6 +1,7 @@
 import { Router } from "express";
 import axios from "axios";
 import { supabaseAdmin } from "../supabase.js";
+import { randomUUID } from "crypto";
 
 export const sendRouter = Router();
 
@@ -13,7 +14,6 @@ async function handleSend(req: any, res: any) {
   }
 
   try {
-    // 1️⃣ جلب المحادثة
     const { data: conv, error: convErr } = await supabaseAdmin
       .from("conversations")
       .select("id, tenant_id, channel_id, external_thread_id")
@@ -21,13 +21,17 @@ async function handleSend(req: any, res: any) {
       .single();
 
     if (convErr || !conv) {
-      return res.status(404).json({ error: "Conversation not found" });
+      return res.status(404).json({ error: "Conversation not found", details: convErr });
     }
 
-    const parts = conv.external_thread_id.split(":");
-    const psid = parts.length === 2 ? parts[1] : conv.external_thread_id;
+    if (!conv.external_thread_id) {
+      return res.status(400).json({ error: "Missing external_thread_id" });
+    }
 
-    // 2️⃣ جلب القناة
+    const thread = conv.external_thread_id;
+    const parts = thread.split(":");
+    const psid = parts.length === 2 ? parts[1] : thread;
+
     const { data: ch, error: chErr } = await supabaseAdmin
       .from("channels")
       .select("id, tenant_id, platform, page_id, access_token")
@@ -35,57 +39,34 @@ async function handleSend(req: any, res: any) {
       .single();
 
     if (chErr || !ch || !ch.access_token) {
-      return res.status(500).json({ error: "Missing channel or access_token" });
-    }
-
-    // 3️⃣ إرسال لفيسبوك أولاً
-    const fbResp = await axios.post(
-      `https://graph.facebook.com/v20.0/me/messages`,
-      {
-        recipient: { id: psid },
-        message: { text },
-      },
-      {
-        params: { access_token: ch.access_token },
-      }
-    );
-
-    const externalMessageId =
-      fbResp?.data?.message_id ??
-      fbResp?.data?.messageId ??
-      null;
-
-    if (!externalMessageId) {
-      return res.status(500).json({
-        error: "facebook_no_message_id",
-        details: fbResp.data,
-      });
+      return res.status(500).json({ error: "Missing channel or access_token", details: chErr });
     }
 
     const nowIso = new Date().toISOString();
+    const localExternalId = randomUUID(); // مهم للعرض لو UI يطلب external_message_id
 
-    // 4️⃣ الآن نحفظ في DB (بعد ما صار عندنا message_id)
-    const { error: insertErr } = await supabaseAdmin
+    const { data: inserted, error: insertErr } = await supabaseAdmin
       .from("messages")
       .insert({
         tenant_id: conv.tenant_id,
         conversation_id: conversationId,
-        external_message_id: externalMessageId,
+        external_message_id: localExternalId,
         direction: "out",
         sender_id: ch.page_id ?? null,
         sender_name: null,
         text,
         attachments: null,
         platform_ts: nowIso,
-      });
+      })
+      .select()
+      .single();
 
     if (insertErr) {
       console.error("Insert outbound message error:", insertErr);
-      return res.status(500).json({ error: "database_insert_failed" });
+      return res.status(500).json({ error: "db_insert_failed", details: insertErr });
     }
 
-    // 5️⃣ تحديث المحادثة
-    await supabaseAdmin
+    const { error: convUpdErr } = await supabaseAdmin
       .from("conversations")
       .update({
         last_message_at: nowIso,
@@ -93,13 +74,43 @@ async function handleSend(req: any, res: any) {
       })
       .eq("id", conversationId);
 
-    return res.json({ ok: true });
+    if (convUpdErr) {
+      console.error("Conversation update failed:", convUpdErr);
+      // ما نوقف الدنيا، بس نبلّغ
+    }
+
+    axios
+      .post(
+        `https://graph.facebook.com/v20.0/me/messages`,
+        { recipient: { id: psid }, message: { text } },
+        { params: { access_token: ch.access_token } }
+      )
+      .then((fbRes) => {
+        // لو حبيت: حدّث external_message_id الحقيقي من فيسبوك
+        const mid = fbRes?.data?.message_id;
+        if (mid) {
+          (async () => {
+            try {
+              const { error } = await supabaseAdmin
+                .from("messages")
+                .update({ external_message_id: mid })
+                .eq("external_message_id", localExternalId);
+
+              if (error) console.error("Update mid failed:", error);
+            } catch (e) {
+              console.error("Update mid exception:", e);
+            }
+          })();
+        }
+      })
+      .catch((err: any) => {
+        console.error("Facebook send failed:", err?.response?.data || err);
+      });
+
+    return res.json({ ok: true, message: inserted });
   } catch (e: any) {
     console.error("send error:", e?.response?.data || e);
-    return res.status(500).json({
-      error: "failed_to_send",
-      details: e?.response?.data || null,
-    });
+    return res.status(500).json({ error: "failed_to_send" });
   }
 }
 

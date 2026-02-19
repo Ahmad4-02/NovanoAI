@@ -9,7 +9,7 @@ type Conversation = {
   lastAt: string;
   unread: number;
 
-  // (اختياري) إذا الباك يرجّع ربط مع lead
+  // optional linking fields (if your API provides them)
   leadId?: string | null;
   external_user_id?: string | null;
 };
@@ -90,7 +90,7 @@ export default function Chat() {
     };
   }, [activeId]);
 
-  // Fetch Lead Info (حسب المحادثة)
+  // Fetch Lead Info (based on conversation)
   useEffect(() => {
     if (!activeId) {
       setLead(null);
@@ -101,10 +101,10 @@ export default function Chat() {
     const leadId = activeConv?.leadId ?? null;
     const externalUserId = activeConv?.external_user_id ?? null;
 
-    // ملاحظة: عدّل الـ endpoint حسب الباك عندك:
-    // خيار 1: GET /leads/by-conversation/:conversationId
-    // خيار 2: GET /leads/:leadId
-    // خيار 3: GET /leads/by-external-user/:externalUserId
+    // Choose ONE that matches your backend (edit this line accordingly):
+    // Option A: /leads/by-conversation/:conversationId
+    // Option B: /leads/:leadId
+    // Option C: /leads/by-external-user/:externalUserId
     const url =
       `${API}/leads/by-conversation/${activeId}` ||
       (leadId ? `${API}/leads/${leadId}` : "") ||
@@ -174,57 +174,68 @@ export default function Chat() {
 
   return (
     <div className={styles.container}>
-      {/* LEFT: Lead Info */}
-      <div className={styles.infoPanel}>
-        <div className={styles.infoHeader}>
-          <div className={styles.infoAvatar}>
-            {lead?.avatar_url ? (
-              <img src={lead.avatar_url} alt={leadDisplayName} />
-            ) : (
-              <span>{(leadDisplayName?.[0] ?? "—").toUpperCase()}</span>
-            )}
-          </div>
-          <div className={styles.infoTitle}>
-            <div className={styles.infoName}>{leadDisplayName}</div>
-            <div className={styles.infoSub}>
-              {leadLoading ? "Loading..." : lead?.stage ?? "—"}
-            </div>
-          </div>
+      {/* LEFT: Conversations */}
+      <div className={styles.sidebar}>
+        <div className={styles.sidebarHeader}>
+          <div className={styles.title}>Inbox</div>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search..."
+            className={styles.search}
+          />
         </div>
 
-        <div className={styles.infoBody}>
-          <InfoRow label="Source" value={lead?.source} />
-          <InfoRow label="Created Source" value={lead?.created_source} />
-          <InfoRow label="External User ID" value={lead?.external_user_id} />
-          <InfoRow label="Phone" value={lead?.phone} />
-          <InfoRow label="Email" value={lead?.email} />
-          <InfoRow
-            label="Created At"
-            value={
-              lead?.created_at
-                ? new Date(lead.created_at).toLocaleString()
-                : null
-            }
-          />
-          <InfoRow
-            label="Updated At"
-            value={
-              lead?.updated_at
-                ? new Date(lead.updated_at).toLocaleString()
-                : null
-            }
-          />
+        <div className={styles.conversationList}>
+          {filtered.map((c) => {
+            const activeRow = c.id === activeId;
 
-          <div className={styles.notesBox}>
-            <div className={styles.notesLabel}>Notes</div>
-            <div className={styles.notesText}>
-              {lead?.notes?.trim() || "—"}
-            </div>
-          </div>
+            const timeLabel = c.lastAt
+              ? new Date(c.lastAt).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : "";
+
+            const initial = (c.name?.trim()?.[0] ?? "?").toUpperCase();
+
+            return (
+              <button
+                key={c.id}
+                onClick={() => setActiveId(c.id)}
+                className={`${styles.conversationItem} ${
+                  activeRow ? styles.activeConversation : ""
+                }`}
+              >
+                <div className={styles.avatar}>
+                  {c.avatar ? (
+                    <img src={c.avatar} alt={c.name} />
+                  ) : (
+                    <span>{initial}</span>
+                  )}
+                </div>
+
+                <div className={styles.conversationContent}>
+                  <div className={styles.conversationTop}>
+                    <div className={styles.name}>{c.name}</div>
+                    <div className={styles.time}>{timeLabel}</div>
+                  </div>
+
+                  <div className={styles.conversationBottom}>
+                    <div className={styles.lastText}>{c.lastText || " "}</div>
+
+                    {c.unread > 0 && (
+                      <div className={styles.unread}>{c.unread}</div>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* MIDDLE: Chat */}
+      {/* MIDDLE: Messages */}
       <div className={styles.chatArea}>
         <div className={styles.chatHeader}>
           <div className={styles.headerAvatar}>
@@ -274,60 +285,47 @@ export default function Chat() {
         </div>
       </div>
 
-      {/* RIGHT: Conversations */}
-      <div className={styles.sidebar}>
-        <div className={styles.sidebarHeader}>
-          <div className={styles.title}>Inbox</div>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search..."
-            className={styles.search}
-          />
+      {/* RIGHT: Lead Info */}
+      <div className={styles.infoPanel}>
+        <div className={styles.infoHeader}>
+          <div className={styles.infoAvatar}>
+            {lead?.avatar_url ? (
+              <img src={lead.avatar_url} alt={leadDisplayName} />
+            ) : (
+              <span>{(leadDisplayName?.[0] ?? "—").toUpperCase()}</span>
+            )}
+          </div>
+          <div className={styles.infoTitle}>
+            <div className={styles.infoName}>{leadDisplayName}</div>
+            <div className={styles.infoSub}>
+              {leadLoading ? "Loading..." : lead?.stage ?? "—"}
+            </div>
+          </div>
         </div>
 
-        <div className={styles.conversationList}>
-          {filtered.map((c) => {
-            const activeRow = c.id === activeId;
+        <div className={styles.infoBody}>
+          <InfoRow label="Source" value={lead?.source} />
+          <InfoRow label="Created Source" value={lead?.created_source} />
+          <InfoRow label="External User ID" value={lead?.external_user_id} />
+          <InfoRow label="Phone" value={lead?.phone} />
+          <InfoRow label="Email" value={lead?.email} />
+          <InfoRow
+            label="Created At"
+            value={
+              lead?.created_at ? new Date(lead.created_at).toLocaleString() : null
+            }
+          />
+          <InfoRow
+            label="Updated At"
+            value={
+              lead?.updated_at ? new Date(lead.updated_at).toLocaleString() : null
+            }
+          />
 
-            const timeLabel = c.lastAt
-              ? new Date(c.lastAt).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
-              : "";
-
-            const initial = (c.name?.trim()?.[0] ?? "?").toUpperCase();
-
-            return (
-              <button
-                key={c.id}
-                onClick={() => setActiveId(c.id)}
-                className={`${styles.conversationItem} ${
-                  activeRow ? styles.activeConversation : ""
-                }`}
-              >
-                <div className={styles.avatar}>
-                  {c.avatar ? <img src={c.avatar} alt={c.name} /> : <span>{initial}</span>}
-                </div>
-
-                <div className={styles.conversationContent}>
-                  <div className={styles.conversationTop}>
-                    <div className={styles.name}>{c.name}</div>
-                    <div className={styles.time}>{timeLabel}</div>
-                  </div>
-
-                  <div className={styles.conversationBottom}>
-                    <div className={styles.lastText}>{c.lastText || " "}</div>
-
-                    {c.unread > 0 && (
-                      <div className={styles.unread}>{c.unread}</div>
-                    )}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+          <div className={styles.notesBox}>
+            <div className={styles.notesLabel}>Notes</div>
+            <div className={styles.notesText}>{lead?.notes?.trim() || "—"}</div>
+          </div>
         </div>
       </div>
     </div>

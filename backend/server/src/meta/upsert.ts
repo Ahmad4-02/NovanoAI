@@ -5,6 +5,7 @@ export async function upsertFBMessage(args: {
   thread_id: string;
   message_id: string;
   from_id: string;
+  from_name: string | null;
   text: string | null;
   ts_iso: string | null;
 }) {
@@ -28,7 +29,7 @@ export async function upsertFBMessage(args: {
         channel_id: ch.id,
         external_thread_id: args.thread_id,
         participant_id: args.from_id || null,
-        participant_name: null,
+        participant_name: args.from_name || null,
         last_message_at: args.ts_iso, // لازم يكون ISO string أو null (حسب schema)
       },
       { onConflict: "channel_id,external_thread_id" }

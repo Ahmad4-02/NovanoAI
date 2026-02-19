@@ -8,6 +8,7 @@ export type ParsedIncoming =
       message_id: string;
       from_id: string;
       text: string | null;
+      
       timestamp_ms?: number;
     }
   | {
@@ -20,7 +21,6 @@ export type ParsedIncoming =
     };
 
 function fallbackId() {
-  // Node 18+ يدعم randomUUID
   return crypto.randomUUID();
 }
 

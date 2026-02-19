@@ -27,7 +27,7 @@ router.get("/:conversationId", async (req, res) => {
     const mapped = (data ?? []).map((m) => ({
       id: m.id,
       text: m.text,
-      fromMe: m.direction === "out", // مهم توحيد direction
+      fromMe: m.direction === "out", 
       at: m.created_at,
     }));
 

@@ -6,7 +6,6 @@ export const sendRouter = Router();
 
 /**
  * POST /send
- * POST /send/meta
  * body: { conversationId, text }
  */
 
@@ -19,7 +18,7 @@ async function handleSend(req: any, res: any) {
   }
 
   try {
-    // 1) جيب المحادثة (نحتاج channel_id + tenant_id + external_thread_id)
+    // 1️⃣ جيب المحادثة
     const { data: conv, error: convErr } = await supabaseAdmin
       .from("conversations")
       .select("id, tenant_id, channel_id, external_thread_id")
@@ -30,59 +29,49 @@ async function handleSend(req: any, res: any) {
       return res.status(404).json({ error: "Conversation not found" });
     }
 
-    const psid = conv.external_thread_id;
-    if (!psid) {
-      return res.status(400).json({ error: "No external_thread_id (PSID)" });
+    if (!conv.external_thread_id) {
+      return res.status(400).json({ error: "Missing external_thread_id" });
     }
 
-    // 2) جيب channel عشان نجيب page access token
+    // 🔥 استخراج PSID الصحيح
+    const thread = conv.external_thread_id;
+    const parts = thread.split(":");
+    const psid = parts.length === 2 ? parts[1] : thread;
+
+    // 2️⃣ جيب channel
     const { data: ch, error: chErr } = await supabaseAdmin
       .from("channels")
       .select("id, tenant_id, platform, page_id, access_token")
       .eq("id", conv.channel_id)
       .single();
 
-    if (chErr || !ch) {
-      return res.status(404).json({ error: "Channel not found for conversation" });
+    if (chErr || !ch || !ch.access_token) {
+      return res.status(500).json({ error: "Missing channel or access_token" });
     }
 
-    if (!ch.access_token) {
-      return res.status(500).json({ error: "Missing page access_token in channels" });
-    }
-
-    // 3) ابعت الرسالة لفيسبوك
-    const fbResp = await axios.post(
-      `https://graph.facebook.com/v20.0/me/messages`,
-      {
-        recipient: { id: psid },
-        message: { text },
-      },
-      {
-        params: { access_token: ch.access_token },
-      }
-    );
-
-    const externalMessageId =
-      (fbResp?.data && (fbResp.data.message_id || fbResp.data.messageId)) || null;
-
-    // 4) خزّن الرسالة outbound
-    const { error: msgErr } = await supabaseAdmin.from("messages").insert({
-      tenant_id: conv.tenant_id,
-      conversation_id: conversationId,
-      external_message_id: externalMessageId,
-      direction: "out",
-      sender_id: ch.page_id ?? null,
-      sender_name: null,
-      text,
-      attachments: null,
-      platform_ts: new Date().toISOString(),
-    });
-
-    if (msgErr) console.error("Insert outbound message error:", msgErr);
-
-    // 5) حدّث المحادثة
     const nowIso = new Date().toISOString();
-    const { error: updErr } = await supabaseAdmin
+
+    // ✅ 3️⃣ خزّن الرسالة فوراً (بدون انتظار Facebook)
+    const { error: insertErr } = await supabaseAdmin
+      .from("messages")
+      .insert({
+        tenant_id: conv.tenant_id,
+        conversation_id: conversationId,
+        external_message_id: null, // لاحقاً ممكن نحدثه
+        direction: "out",
+        sender_id: ch.page_id ?? null,
+        sender_name: null,
+        text,
+        attachments: null,
+        platform_ts: nowIso,
+      });
+
+    if (insertErr) {
+      console.error("Insert outbound message error:", insertErr);
+    }
+
+    // تحديث المحادثة فوراً
+    await supabaseAdmin
       .from("conversations")
       .update({
         last_message_at: nowIso,
@@ -90,15 +79,29 @@ async function handleSend(req: any, res: any) {
       })
       .eq("id", conversationId);
 
-    if (updErr) console.error("Update conversation error:", updErr);
+    // 🚀 4️⃣ أرسل الرسالة لفيسبوك بشكل غير متزامن
+    axios
+      .post(
+        `https://graph.facebook.com/v20.0/me/messages`,
+        {
+          recipient: { id: psid },
+          message: { text },
+        },
+        {
+          params: { access_token: ch.access_token },
+        }
+      )
+      .catch((err: any) => {
+        console.error("Facebook send failed:", err?.response?.data || err);
+      });
 
-    return res.json({ ok: true, facebook: fbResp.data });
+    // ✅ نرجع فوراً
+    return res.json({ ok: true });
   } catch (e: any) {
     console.error("send error:", e?.response?.data || e);
-    return res.status(500).json({ error: "failed_to_send", details: e?.response?.data || null });
+    return res.status(500).json({ error: "failed_to_send" });
   }
 }
 
-// ✅ يدعم النسختين: فرونت قديم ينادي /send وجديد ينادي /send/meta
 sendRouter.post("/", handleSend);
 sendRouter.post("/meta", handleSend);

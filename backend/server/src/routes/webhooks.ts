@@ -5,16 +5,12 @@ import { upsertIncomingMessage } from "../meta/upsert.js";
 
 const router = Router();
 
-// نوع موحد لكل رسائل Meta
 function isMetaMessage(
   ev: ParsedIncoming
 ): ev is Extract<ParsedIncoming, { kind: "meta_message" }> {
   return ev.kind === "meta_message";
 }
 
-// =======================
-// VERIFY
-// =======================
 router.get("/meta", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
@@ -28,14 +24,10 @@ router.get("/meta", (req, res) => {
   return res.sendStatus(403);
 });
 
-// =======================
-// RECEIVE EVENTS
-// =======================
 router.post("/meta", (req, res) => {
-  // 🔥 رد بسرعة لتفادي retries
+  // رد سريع لMeta
   res.sendStatus(200);
 
-  // كمل المعالجة بعد الرد
   setImmediate(async () => {
     try {
       const events = parseMetaWebhook(req.body);
@@ -54,8 +46,9 @@ router.post("/meta", (req, res) => {
           thread_id: ev.thread_id,
           message_id: ev.message_id,
           from_id: ev.from_id,
-          from_name: ev.from_name ?? null,
-          from_avatar: ev.from_avatar ?? null,
+          // upsert.ts يقبل string | undefined، لذلك نحول null -> undefined
+          from_name: ev.from_name,
+          from_avatar: ev.from_avatar,
           text: ev.text ?? null,
           ts_iso,
         });

@@ -7,8 +7,8 @@ export type ParsedIncoming = {
   platform: Platform;
 
   // unified identifiers
-  from_avatar?: string | null;
-  from_name?: string | null;
+  from_avatar: string | null;
+  from_name: string | null;
   page_id: string;
   thread_id: string;
   message_id: string;
@@ -52,19 +52,16 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
 
         const mid = evt.message.mid ?? fallbackId();
         const text = evt.message.text ?? null;
-      
 
         // 🔥 تحديد المنصة
-        // لو الحساب Instagram Business مربوط عبر page webhook
         const platform: Platform =
-          entry?.id && entry?.id.startsWith("1784")
-            ? "instagram"
-            : "facebook";
+          entry?.id && String(entry.id).startsWith("1784") ? "instagram" : "facebook";
 
         const fromName =
-          evt.sender?.name ??   // أحياناً موجود
-          evt.sender?.username ??
-          null;
+          evt.sender?.name ?? evt.sender?.username ?? null;
+
+        // Messenger webhook غالباً ما يعطي صورة
+        const fromAvatar: string | null = null;
 
         out.push({
           kind: "meta_message",
@@ -74,7 +71,7 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
           message_id: String(mid),
           from_id: senderId,
           from_name: fromName,
-          from_avatar: null,
+          from_avatar: fromAvatar,
           text,
           timestamp_ms:
             typeof evt.timestamp === "number"
@@ -103,12 +100,12 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
 
           const ts = m?.timestamp ? Number(m.timestamp) : undefined;
 
-          const fromName =
-            value?.contacts?.[0]?.profile?.name ??
-            null;
-          const fromAvatar =
-            value?.contacts?.[0]?.profile?.profile_pic ??
-            null;
+          const fromName: string | null =
+            value?.contacts?.[0]?.profile?.name ?? null;
+
+          const fromAvatar: string | null =
+            value?.contacts?.[0]?.profile?.profile_pic ?? null;
+
           out.push({
             kind: "meta_message",
             platform: "instagram",
@@ -149,6 +146,10 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
 
           const threadId = buildThreadId(from, phoneNumberId);
 
+          // WhatsApp webhook عادةً ما يعطي اسم/صورة داخل نفس الحدث
+          const fromName: string | null = null;
+          const fromAvatar: string | null = null;
+
           out.push({
             kind: "meta_message",
             platform: "whatsapp",
@@ -156,6 +157,8 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
             thread_id: threadId,
             message_id: waId,
             from_id: from,
+            from_name: fromName,
+            from_avatar: fromAvatar,
             text: m?.text?.body ?? null,
             timestamp_ms:
               Number.isFinite(ts) ? (ts as number) * 1000 : undefined,

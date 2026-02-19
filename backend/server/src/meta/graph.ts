@@ -111,6 +111,22 @@ export async function listUserPages(
 
   return result;
 }
+export async function getSenderProfile(
+  senderId: string,
+  pageAccessToken: string
+): Promise<{ name: string | null; profile_pic: string | null }> {
+  const response = await axios.get(`${GRAPH}/${senderId}`, {
+    params: {
+      fields: "name,profile_pic",
+      access_token: pageAccessToken,
+    },
+  });
+
+  return {
+    name: response.data?.name ?? null,
+    profile_pic: response.data?.profile_pic ?? null,
+  };
+}
 
 export async function subscribeAppToPage(
   pageId: string,

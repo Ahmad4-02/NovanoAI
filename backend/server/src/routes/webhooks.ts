@@ -52,7 +52,6 @@ router.post("/meta", async (req, res) => {
         message_id: ev.message_id,
         from_id: ev.from_id,
         text: ev.text ?? null,
-        from_name: (ev as any).from_name ?? (ev as any).sender_name ?? null,
         ts_iso,
       });
     }

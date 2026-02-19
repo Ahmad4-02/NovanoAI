@@ -101,14 +101,8 @@ export default function Chat() {
     const leadId = activeConv?.leadId ?? null;
     const externalUserId = activeConv?.external_user_id ?? null;
 
-    // Choose ONE that matches your backend (edit this line accordingly):
-    // Option A: /leads/by-conversation/:conversationId
-    // Option B: /leads/:leadId
-    // Option C: /leads/by-external-user/:externalUserId
-    const url =
-      `${API}/leads/by-conversation/${activeId}` ||
-      (leadId ? `${API}/leads/${leadId}` : "") ||
-      (externalUserId ? `${API}/leads/by-external-user/${externalUserId}` : "");
+ 
+    const url = leadId ? `${API}/leads/${leadId}` : "";
 
     if (!url) {
       setLead(null);

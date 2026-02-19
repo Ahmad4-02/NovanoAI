@@ -72,6 +72,34 @@ export async function upsertFBMessage(args: {
     .single();
 
   if (convErr) throw convErr;
+  let leadId = conv.lead_id ?? null;
+
+if (!leadId) {
+  const { data: newLead, error: leadErr } = await supabaseAdmin
+    .from("leads")
+    .insert({
+      source: "facebook",
+      external_user_id: args.from_id || null,
+      full_name: fromName,
+      name: fromName,
+      avatar_url: fromAvatar,
+      stage: "new",
+      created_source: "auto",
+    })
+    .select("id")
+    .single();
+
+  if (leadErr) throw leadErr;
+
+  leadId = newLead.id;
+
+  const { error: updLeadErr } = await supabaseAdmin
+    .from("conversations")
+    .update({ lead_id: leadId })
+    .eq("id", conv.id);
+
+  if (updLeadErr) throw updLeadErr;
+}
 
   // 3) Upsert message (unique: conversation_id + external_message_id)
   const { error: msgErr } = await supabaseAdmin.from("messages").upsert(

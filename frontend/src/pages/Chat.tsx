@@ -79,21 +79,27 @@ export default function Chat() {
   const active = conversations.find((c) => c.id === activeId);
 
   const onSend = async () => {
-    const text = draft.trim();
-    if (!text || !activeId) return;
+  const text = draft.trim();
+  if (!text || !activeId) return;
 
-    setDraft("");
+  setDraft("");
 
-    try {
-      await fetch(`${API}/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: activeId, text }),
-      });
-    } catch (err) {
-      console.error("Send error", err);
-    }
-  };
+  try {
+    await fetch(`${API}/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        conversationId: activeId,
+        text, 
+      }),
+    });
+  } catch (err) {
+    console.error("Send error", err);
+
+    setDraft(text);
+  }
+};
+
 
   return (
     <div className={styles.container}>

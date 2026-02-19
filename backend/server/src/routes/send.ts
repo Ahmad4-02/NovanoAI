@@ -5,10 +5,12 @@ import { supabaseAdmin } from "../supabase.js";
 export const sendRouter = Router();
 
 /**
+ * POST /send
  * POST /send/meta
  * body: { conversationId, text }
  */
-sendRouter.post("/", async (req, res) => {
+
+async function handleSend(req: any, res: any) {
   const conversationId = String(req.body?.conversationId || "");
   const text = String(req.body?.text || "");
 
@@ -48,11 +50,7 @@ sendRouter.post("/", async (req, res) => {
       return res.status(500).json({ error: "Missing page access_token in channels" });
     }
 
-    // (اختياري) تأكد أنها قناة فيسبوك
-    // if (ch.platform !== "facebook") return res.status(400).json({ error: "Not a Facebook conversation" });
-
     // 3) ابعت الرسالة لفيسبوك
-    // /me/messages يستخدم الـ page access token لتحديد الصفحة
     const fbResp = await axios.post(
       `https://graph.facebook.com/v20.0/me/messages`,
       {
@@ -64,11 +62,10 @@ sendRouter.post("/", async (req, res) => {
       }
     );
 
-    // حاول استخراج message_id من رد فيسبوك
     const externalMessageId =
       (fbResp?.data && (fbResp.data.message_id || fbResp.data.messageId)) || null;
 
-    // 4) خزّن الرسالة outbound (بنفس schema اللي عندك)
+    // 4) خزّن الرسالة outbound
     const { error: msgErr } = await supabaseAdmin.from("messages").insert({
       tenant_id: conv.tenant_id,
       conversation_id: conversationId,
@@ -81,10 +78,7 @@ sendRouter.post("/", async (req, res) => {
       platform_ts: new Date().toISOString(),
     });
 
-    if (msgErr) {
-      // ما نوقف الإرسال لأن الرسالة انبعتت فعلاً
-      console.error("Insert outbound message error:", msgErr);
-    }
+    if (msgErr) console.error("Insert outbound message error:", msgErr);
 
     // 5) حدّث المحادثة
     const nowIso = new Date().toISOString();
@@ -96,13 +90,15 @@ sendRouter.post("/", async (req, res) => {
       })
       .eq("id", conversationId);
 
-    if (updErr) {
-      console.error("Update conversation error:", updErr);
-    }
+    if (updErr) console.error("Update conversation error:", updErr);
 
     return res.json({ ok: true, facebook: fbResp.data });
   } catch (e: any) {
-    console.error("send/meta error:", e?.response?.data || e);
-    return res.status(500).json({ error: "failed_to_send" });
+    console.error("send error:", e?.response?.data || e);
+    return res.status(500).json({ error: "failed_to_send", details: e?.response?.data || null });
   }
-});
+}
+
+// ✅ يدعم النسختين: فرونت قديم ينادي /send وجديد ينادي /send/meta
+sendRouter.post("/", handleSend);
+sendRouter.post("/meta", handleSend);

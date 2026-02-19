@@ -18,7 +18,6 @@ type Msg = {
 
 const API = import.meta.env.VITE_API_URL || "";
 
-
 export default function Chat() {
   const [q, setQ] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);

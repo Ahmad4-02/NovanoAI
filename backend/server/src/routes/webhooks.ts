@@ -41,12 +41,11 @@ router.post("/meta", (req, res) => {
             : null;
 
         await upsertIncomingMessage({
-          platform: ev.platform, // ✅ تحديد المنصة تلقائياً
+          platform: ev.platform,
           page_id: ev.page_id,
           thread_id: ev.thread_id,
           message_id: ev.message_id,
           from_id: ev.from_id,
-          // upsert.ts يقبل string | undefined، لذلك نحول null -> undefined
           from_name: ev.from_name,
           from_avatar: ev.from_avatar,
           text: ev.text ?? null,

@@ -57,7 +57,12 @@ export async function upsertIncomingMessage(args: {
   ) {
     try {
       const prof = await getSenderProfile(args.from_id, ch.access_token);
-
+        console.log("PROFILE CHECK:", {
+        platform: args.platform,
+        from_id: args.from_id,
+        token_exists: !!ch.access_token,
+        prof,
+      });
       fromName = fromName || prof.name || null;
       fromAvatar = prof.profile_pic || fromAvatar || null;
     } catch {

@@ -7,6 +7,8 @@ export type ParsedIncoming = {
   platform: Platform;
 
   // unified identifiers
+  from_avatar?: string | null;
+  from_name?: string | null;
   page_id: string;
   thread_id: string;
   message_id: string;
@@ -50,6 +52,7 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
 
         const mid = evt.message.mid ?? fallbackId();
         const text = evt.message.text ?? null;
+      
 
         // 🔥 تحديد المنصة
         // لو الحساب Instagram Business مربوط عبر page webhook
@@ -58,6 +61,11 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
             ? "instagram"
             : "facebook";
 
+        const fromName =
+          evt.sender?.name ??   // أحياناً موجود
+          evt.sender?.username ??
+          null;
+
         out.push({
           kind: "meta_message",
           platform,
@@ -65,6 +73,8 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
           thread_id: threadId,
           message_id: String(mid),
           from_id: senderId,
+          from_name: fromName,
+          from_avatar: null,
           text,
           timestamp_ms:
             typeof evt.timestamp === "number"
@@ -93,6 +103,12 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
 
           const ts = m?.timestamp ? Number(m.timestamp) : undefined;
 
+          const fromName =
+            value?.contacts?.[0]?.profile?.name ??
+            null;
+          const fromAvatar =
+            value?.contacts?.[0]?.profile?.profile_pic ??
+            null;
           out.push({
             kind: "meta_message",
             platform: "instagram",
@@ -100,6 +116,8 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
             thread_id: threadId,
             message_id: mid,
             from_id: senderId,
+            from_name: fromName,
+            from_avatar: fromAvatar,
             text,
             timestamp_ms:
               Number.isFinite(ts) ? (ts as number) * 1000 : undefined,

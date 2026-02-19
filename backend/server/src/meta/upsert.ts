@@ -8,6 +8,7 @@ export async function upsertIncomingMessage(args: {
   message_id: string;
   from_id: string;
   from_name?: string | null;
+  from_avatar?: string | null;
   text: string | null;
   ts_iso: string | null;
 }) {

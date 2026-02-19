@@ -54,6 +54,8 @@ router.post("/meta", (req, res) => {
           thread_id: ev.thread_id,
           message_id: ev.message_id,
           from_id: ev.from_id,
+          from_name: ev.from_name ?? null,
+          from_avatar: ev.from_avatar ?? null,
           text: ev.text ?? null,
           ts_iso,
         });

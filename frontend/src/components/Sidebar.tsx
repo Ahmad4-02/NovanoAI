@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from "react"; 
+import React, { useState, useRef, useEffect } from "react";
 import { supabase } from "../supabase/supabaseClient";
 import { NavLink, useNavigate } from "react-router-dom";
+import styles from "./Sidebar.module.css";
 
 import {
   Home,
@@ -15,13 +16,15 @@ import {
   UserPlus,
   Shield,
   Settings,
-  Award // أيقونة العمولات
+  Award,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 
 interface MenuItem {
   label: string;
   path: string;
-  icon: React.ReactNode; 
+  icon: React.ReactNode;
   allowedRoles?: string[];
 }
 
@@ -37,17 +40,16 @@ const menuItems: MenuItem[] = [
   { label: "Chat", path: "/chat", icon: <MessageCircle size={20} /> },
   { label: "Marketing", path: "/marketing", icon: <TrendingUp size={20} /> },
   { label: "Finance", path: "/finance", icon: <Wallet size={20} /> },
-  { label: "Commissions", path: "/commissions", icon: <Award size={20} />, allowedRoles: ["admin"] }, // ✨ تمت إضافة قسم العمولات للمسؤول فقط
+  { label: "Commissions", path: "/commissions", icon: <Award size={20} />, allowedRoles: ["admin"] },
   { label: "Notification", path: "/notification", icon: <Bell size={20} /> },
-  { label: "Connect", path: "/connect", icon: <Bell size={20} /> },
+  { label: "Connect", path: "/connect", icon: <Bell size={20} /> , allowedRoles: ["admin"]},
 ];
 
 export default function Sidebar() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [userName, setUserName] = useState<string>("User");
-  const [, setUserEmail] = useState<string>("");
-  const [userRole, setUserRole] = useState<string>(""); 
+  const [userName, setUserName] = useState("User");
+  const [userRole, setUserRole] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const userMenuRef = useRef<HTMLDivElement | null>(null);
@@ -68,19 +70,19 @@ export default function Sidebar() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from("UsersTable")
-        .select("FullName, Email, Photo, Role") 
+        .select("FullName, Photo, Role")
         .eq("user_id", user.id)
         .single();
 
-      if (!error && data) {
+      if (data) {
         setUserName(data.FullName || "User");
-        setUserEmail(data.Email || user.email || "");
         setAvatarUrl(data.Photo || null);
-        setUserRole(data.Role?.toLowerCase() || ""); 
+        setUserRole(data.Role?.toLowerCase() || "");
       }
     };
+
     fetchUserData();
   }, []);
 
@@ -91,57 +93,59 @@ export default function Sidebar() {
   };
 
   return (
-    <aside
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      className={`h-full flex flex-col bg-[#111827] text-white shadow-xl transition-all duration-300 border-r border-[#374151] ${open ? "w-64" : "w-20"}`}
-    >
-      <nav className="flex-1 px-3 mt-4 overflow-y-auto no-scrollbar">
-        <ul className="space-y-1">
-          {menuItems
-            .filter(item => !item.allowedRoles || item.allowedRoles.includes(userRole))
-            .map((item, index) => (
-            <li key={index}>
-              <NavLink
-                to={item.path}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 p-3 rounded-lg transition-all text-sm font-medium
-                  ${isActive ? "bg-goldDark text-black font-semibold" : "text-gray-300 hover:bg-dark2"}`
-                }
-              >
-                {item.icon}
-                {open && <span className="whitespace-nowrap">{item.label}</span>}
-              </NavLink>
-            </li>
+    <aside className={`${styles.sidebar} ${open ? styles.open : styles.closed}`}>
+      
+      <div className={styles.toggleWrapper}>
+        <button className={styles.toggleButton} onClick={() => setOpen(!open)}>
+          {open ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+        </button>
+      </div>
+
+      <nav className={styles.nav}>
+        {menuItems
+          .filter(item => !item.allowedRoles || item.allowedRoles.includes(userRole))
+          .map((item, index) => (
+            <NavLink
+              key={index}
+              to={item.path}
+              className={({ isActive }) =>
+                `${styles.menuItem} ${isActive ? styles.active : ""}`
+              }
+            >
+              {item.icon}
+              {open && <span>{item.label}</span>}
+            </NavLink>
           ))}
-        </ul>
       </nav>
 
-      <div className="border-t border-dark2 p-4 flex flex-col items-center relative">
-        <div onClick={() => setShowUserMenu(!showUserMenu)} className="w-12 h-12 rounded-full bg-dark2 flex items-center justify-center cursor-pointer overflow-hidden hover:bg-dark1 transition">
+      <div className={styles.userSection}>
+        <div className={styles.avatar} onClick={() => setShowUserMenu(!showUserMenu)}>
           {avatarUrl ? (
-            <img src={avatarUrl} alt="User" className="w-full h-full object-cover" />
+            <img src={avatarUrl} alt="User" />
           ) : (
-            <span className="text-lg font-bold">{userName.charAt(0).toUpperCase()}</span>
+            <span>{userName.charAt(0).toUpperCase()}</span>
           )}
         </div>
+
         {open && (
-          <div className="text-center mt-2">
-            <p className="text-sm font-semibold">{userName}</p>
-            <p className="text-[10px] text-goldDark uppercase font-bold tracking-wider">{userRole}</p>
+          <div className={styles.userInfo}>
+            <div className={styles.userName}>{userName}</div>
+            <div className={styles.userRole}>{userRole}</div>
           </div>
         )}
+
         {showUserMenu && (
-          <div ref={userMenuRef} className="absolute bottom-16 bg-dark2 border border-dark1 rounded-lg shadow-xl w-40 py-2 z-50">
-            <NavLink to="/settings" className="block px-4 py-2 text-sm text-gray-200 hover:bg-dark1 transition" onClick={() => setShowUserMenu(false)}>
-              <div className="flex items-center gap-2"><Settings size={14}/> Settings</div>
-            </NavLink>
-            <button onClick={handleLogout} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-dark1 transition border-t border-gray-700 mt-1">
+          <div ref={userMenuRef} className={styles.userMenu}>
+            <div className={styles.userMenuItem} onClick={() => navigate("/settings")}>
+              <Settings size={14} /> Settings
+            </div>
+            <div className={styles.userMenuItem} onClick={handleLogout}>
               Logout
-            </button>
+            </div>
           </div>
         )}
       </div>
+
     </aside>
   );
 }

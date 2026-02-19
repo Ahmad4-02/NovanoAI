@@ -19,8 +19,7 @@ interface Lead {
   avatar_url?: string;
 }
 
-const STAGES = ["new", "contacted", "qualified", "lost"];
-
+const STAGES = ["new", "contacted", "qualified", "proposal", "won", "lost"];
 const LeadsBoard = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);

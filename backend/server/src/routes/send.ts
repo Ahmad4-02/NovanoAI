@@ -43,6 +43,25 @@ async function handleSend(req: any, res: any) {
     }
 
     const nowIso = new Date().toISOString();
+    const authHeader = req.headers.authorization;
+
+let senderName = "Agent";
+let senderId: string | null = null;
+
+if (authHeader?.startsWith("Bearer ")) {
+  const token = authHeader.replace("Bearer ", "");
+
+  const { data: userData } = await supabaseAdmin.auth.getUser(token);
+
+  if (userData?.user) {
+    senderId = userData.user.id;
+    senderName =
+      userData.user.user_metadata?.full_name ||
+      userData.user.user_metadata?.name ||
+      userData.user.email ||
+      "Agent";
+  }
+}
     const localExternalId = randomUUID(); // مهم للعرض لو UI يطلب external_message_id
 
     const { data: inserted, error: insertErr } = await supabaseAdmin
@@ -52,8 +71,8 @@ async function handleSend(req: any, res: any) {
         conversation_id: conversationId,
         external_message_id: localExternalId,
         direction: "out",
-        sender_id: ch.page_id ?? null,
-        sender_name: null,
+        sender_id: senderId ?? ch.page_id ?? null,
+        sender_name: senderName,
         text,
         attachments: null,
         platform_ts: nowIso,

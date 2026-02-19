@@ -15,6 +15,7 @@ router.get("/", async (_req, res) => {
         participant_name,
         participant_avatar,
         last_message_at,
+        lead_id,
         unread_count,
         messages (
           text,

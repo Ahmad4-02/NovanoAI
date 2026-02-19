@@ -1,42 +1,30 @@
 import crypto from "crypto";
 
-export type ParsedIncoming =
-  | {
-      kind: "fb_ig_message";
-      page_id: string;
+export type Platform = "facebook" | "instagram" | "whatsapp";
 
-      /**
-       * Thread identifier we create to be stable across page/channel.
-       * Using sender_id alone can collide across different pages.
-       */
-      thread_id: string;
+export type ParsedIncoming = {
+  kind: "meta_message";
+  platform: Platform;
 
-      message_id: string;
-      from_id: string;
-      text: string | null;
+  // unified identifiers
+  page_id: string;
+  thread_id: string;
+  message_id: string;
+  from_id: string;
+  text: string | null;
 
-      timestamp_ms?: number;
-    }
-  | {
-      kind: "wa_message";
-      phone_number_id: string;
-      wa_message_id: string;
-      from: string;
-      text: string | null;
-      timestamp_s?: number;
-    };
+  timestamp_ms?: number;
+};
 
 function fallbackId() {
   return crypto.randomUUID();
 }
 
 /**
- * Builds a stable thread id for FB/IG messages.
- * We include both recipient (page/IG account) + sender, so threads don't collide across channels.
+ * Stable thread id:
+ * <recipient>:<sender>
  */
 function buildThreadId(senderId: string, recipientId: string) {
-  // format: <recipient>:<sender>
-  // (recipient is the page/ig business id that received the message)
   return `${recipientId}:${senderId}`;
 }
 
@@ -51,12 +39,9 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
     for (const entry of payload.entry) {
       const pageId = String(entry.id ?? "");
 
-      // ---- Messenger style: entry.messaging ----
+      // ---- Messenger style (Facebook / IG DM) ----
       for (const evt of entry.messaging ?? []) {
-        // Ignore delivery/read/etc
         if (!evt?.message) continue;
-
-        // Ignore echoes sent by the page itself
         if (evt.message?.is_echo) continue;
 
         const senderId = String(evt.sender?.id ?? "");
@@ -66,8 +51,16 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
         const mid = evt.message.mid ?? fallbackId();
         const text = evt.message.text ?? null;
 
+        // 🔥 تحديد المنصة
+        // لو الحساب Instagram Business مربوط عبر page webhook
+        const platform: Platform =
+          entry?.id && entry?.id.startsWith("1784")
+            ? "instagram"
+            : "facebook";
+
         out.push({
-          kind: "fb_ig_message",
+          kind: "meta_message",
+          platform,
           page_id: pageId,
           thread_id: threadId,
           message_id: String(mid),
@@ -82,12 +75,12 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
         });
       }
 
-      // ---- IG / other style: entry.changes[].value.messages ----
+      // ---- IG style via changes[] ----
       for (const change of entry.changes ?? []) {
         const value = change?.value;
         const messages = value?.messages ?? [];
+
         for (const m of messages) {
-          // Common shapes: { id, from, text, timestamp }
           const mid = String(m?.id ?? fallbackId());
           const senderId = String(m?.from ?? "");
           const recipientId = String(value?.metadata?.page_id ?? pageId);
@@ -101,22 +94,25 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
           const ts = m?.timestamp ? Number(m.timestamp) : undefined;
 
           out.push({
-            kind: "fb_ig_message",
+            kind: "meta_message",
+            platform: "instagram",
             page_id: pageId,
             thread_id: threadId,
             message_id: mid,
             from_id: senderId,
             text,
-            timestamp_ms: Number.isFinite(ts) ? (ts as number) * 1000 : undefined,
+            timestamp_ms:
+              Number.isFinite(ts) ? (ts as number) * 1000 : undefined,
           });
         }
       }
     }
+
     return out;
   }
 
   // =========================
-  // WhatsApp Cloud (object: whatsapp_business_account)
+  // WhatsApp Cloud
   // =========================
   if (
     payload.object === "whatsapp_business_account" &&
@@ -133,22 +129,23 @@ export function parseMetaWebhook(payload: any): ParsedIncoming[] {
           const from = String(m?.from ?? "");
           const ts = m?.timestamp ? Number(m.timestamp) : undefined;
 
-          const item: ParsedIncoming = {
-            kind: "wa_message",
-            phone_number_id: phoneNumberId,
-            wa_message_id: waId,
-            from,
+          const threadId = buildThreadId(from, phoneNumberId);
+
+          out.push({
+            kind: "meta_message",
+            platform: "whatsapp",
+            page_id: phoneNumberId,
+            thread_id: threadId,
+            message_id: waId,
+            from_id: from,
             text: m?.text?.body ?? null,
-          };
-
-          if (Number.isFinite(ts)) {
-            item.timestamp_s = ts as number;
-          }
-
-          out.push(item);
+            timestamp_ms:
+              Number.isFinite(ts) ? (ts as number) * 1000 : undefined,
+          });
         }
       }
     }
+
     return out;
   }
 

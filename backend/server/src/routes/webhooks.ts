@@ -1,14 +1,15 @@
 import { Router } from "express";
 import { env } from "../env.js";
 import { parseMetaWebhook, type ParsedIncoming } from "../webhooks/parseEvent.js";
-import { upsertFBMessage } from "../meta/upsert.js";
+import { upsertIncomingMessage } from "../meta/upsert.js";
 
 const router = Router();
 
-function isFbIgMessage(
+// نوع موحد لكل رسائل Meta
+function isMetaMessage(
   ev: ParsedIncoming
-): ev is Extract<ParsedIncoming, { kind: "fb_ig_message" }> {
-  return ev.kind === "fb_ig_message";
+): ev is Extract<ParsedIncoming, { kind: "meta_message" }> {
+  return ev.kind === "meta_message";
 }
 
 // =======================
@@ -31,26 +32,24 @@ router.get("/meta", (req, res) => {
 // RECEIVE EVENTS
 // =======================
 router.post("/meta", (req, res) => {
-  // ✅ مهم: رد بسرعة على Meta لتجنب retries
+  // 🔥 رد بسرعة لتفادي retries
   res.sendStatus(200);
 
-  // ✅ كمل المعالجة بعد الرد
+  // كمل المعالجة بعد الرد
   setImmediate(async () => {
     try {
       const events = parseMetaWebhook(req.body);
 
       for (const ev of events) {
-        if (!isFbIgMessage(ev)) {
-          // WhatsApp أو أي نوع آخر: نتجاهله الآن
-          continue;
-        }
+        if (!isMetaMessage(ev)) continue;
 
         const ts_iso =
           typeof ev.timestamp_ms === "number"
             ? new Date(ev.timestamp_ms).toISOString()
             : null;
 
-        await upsertFBMessage({
+        await upsertIncomingMessage({
+          platform: ev.platform, // ✅ تحديد المنصة تلقائياً
           page_id: ev.page_id,
           thread_id: ev.thread_id,
           message_id: ev.message_id,

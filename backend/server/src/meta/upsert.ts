@@ -1,7 +1,8 @@
 import { supabaseAdmin } from "../supabase.js";
 import { getSenderProfile } from "./graph.js";
 
-export async function upsertFBMessage(args: {
+export async function upsertIncomingMessage(args: {
+  platform: "facebook" | "instagram" | "whatsapp";
   page_id: string;
   thread_id: string;
   message_id: string;
@@ -10,7 +11,9 @@ export async function upsertFBMessage(args: {
   text: string | null;
   ts_iso: string | null;
 }) {
-  // 1) Find channel by page_id (كما اتفقتوا أن channels فيها page_id + access_token)
+  // ==============================
+  // 1️⃣ Find channel by page_id
+  // ==============================
   const { data: ch, error: chErr } = await supabaseAdmin
     .from("channels")
     .select("*")
@@ -19,41 +22,51 @@ export async function upsertFBMessage(args: {
     .maybeSingle();
 
   if (chErr) throw chErr;
-  if (!ch) return; // الصفحة مش مربوطة عندك
+  if (!ch) return; // القناة غير مربوطة
 
-  // 1.5) (اختياري لكن مهم) اقرأ المحادثة الحالية إذا موجودة، حتى ما نمسح الاسم/الصورة القديمة
-  const { data: existingConv, error: existingConvErr } = await supabaseAdmin
-    .from("conversations")
-    .select("participant_name,participant_avatar")
-    .eq("channel_id", ch.id)
-    .eq("external_thread_id", args.thread_id)
-    .limit(1)
-    .maybeSingle();
+  // ==============================
+  // 2️⃣ Check existing conversation
+  // ==============================
+  const { data: existingConv, error: existingConvErr } =
+    await supabaseAdmin
+      .from("conversations")
+      .select("participant_name, participant_avatar, lead_id")
+      .eq("channel_id", ch.id)
+      .eq("external_thread_id", args.thread_id)
+      .limit(1)
+      .maybeSingle();
 
   if (existingConvErr) throw existingConvErr;
 
   let fromName: string | null =
     (args.from_name && args.from_name.trim()) ||
-    (existingConv?.participant_name ?? null);
+    existingConv?.participant_name ||
+    null;
 
-  let fromAvatar: string | null = existingConv?.participant_avatar ?? null;
+  let fromAvatar: string | null =
+    existingConv?.participant_avatar || null;
 
-  // 1.6) Fetch profile from Graph if we can
-  if (ch.access_token && args.from_id) {
+  // ==============================
+  // 3️⃣ Fetch profile (FB / IG only)
+  // ==============================
+  if (
+    ch.access_token &&
+    args.from_id &&
+    (args.platform === "facebook" || args.platform === "instagram")
+  ) {
     try {
       const prof = await getSenderProfile(args.from_id, ch.access_token);
 
-      // لو الاسم فاضي، خذ من Graph
       fromName = fromName || prof.name || null;
-
-      // لو Graph رجع صورة، حدّثها. إذا لا، خلّي القديمة.
       fromAvatar = prof.profile_pic || fromAvatar || null;
     } catch {
-      // تجاهل إذا ما قدر يجيبها
+      // ignore errors silently
     }
   }
 
-  // 2) Upsert conversation (unique: channel_id + external_thread_id)
+  // ==============================
+  // 4️⃣ Upsert conversation
+  // ==============================
   const { data: conv, error: convErr } = await supabaseAdmin
     .from("conversations")
     .upsert(
@@ -64,7 +77,8 @@ export async function upsertFBMessage(args: {
         participant_id: args.from_id || null,
         participant_name: fromName,
         participant_avatar: fromAvatar,
-        last_message_at: args.ts_iso, // لازم يكون ISO string أو null (حسب schema)
+        last_message_at: args.ts_iso,
+        source: args.platform, // 🔥 تحديد المصدر
       },
       { onConflict: "channel_id,external_thread_id" }
     )
@@ -72,50 +86,58 @@ export async function upsertFBMessage(args: {
     .single();
 
   if (convErr) throw convErr;
-  let leadId = conv.lead_id ?? null;
 
-if (!leadId) {
-  const { data: newLead, error: leadErr } = await supabaseAdmin
-    .from("leads")
-    .insert({
-      source: "facebook",
-      external_user_id: args.from_id || null,
-      full_name: fromName,
-      name: fromName,
-      avatar_url: fromAvatar,
-      stage: "new",
-      created_source: "auto",
-    })
-    .select("id")
-    .single();
+  // ==============================
+  // 5️⃣ Ensure Lead exists
+  // ==============================
+  let leadId = existingConv?.lead_id ?? conv.lead_id ?? null;
 
-  if (leadErr) throw leadErr;
+  if (!leadId) {
+    const { data: newLead, error: leadErr } = await supabaseAdmin
+      .from("leads")
+      .insert({
+        source: args.platform,
+        external_user_id: args.from_id || null,
+        full_name: fromName,
+        name: fromName,
+        avatar_url: fromAvatar,
+        stage: "new",
+        created_source: "auto",
+      })
+      .select("id")
+      .single();
 
-  leadId = newLead.id;
+    if (leadErr) throw leadErr;
 
-  const { error: updLeadErr } = await supabaseAdmin
-    .from("conversations")
-    .update({ lead_id: leadId })
-    .eq("id", conv.id);
+    leadId = newLead.id;
 
-  if (updLeadErr) throw updLeadErr;
-}
+    const { error: updLeadErr } = await supabaseAdmin
+      .from("conversations")
+      .update({ lead_id: leadId })
+      .eq("id", conv.id);
 
-  // 3) Upsert message (unique: conversation_id + external_message_id)
-  const { error: msgErr } = await supabaseAdmin.from("messages").upsert(
-    {
-      tenant_id: ch.tenant_id,
-      conversation_id: conv.id,
-      external_message_id: args.message_id,
-      direction: "in", // مهم توحيد القيم لاحقاً (in/out)
-      sender_id: args.from_id || null,
-      sender_name: fromName,
-      text: args.text,
-      attachments: null,
-      platform_ts: args.ts_iso, // timestamp from platform
-    },
-    { onConflict: "conversation_id,external_message_id" }
-  );
+    if (updLeadErr) throw updLeadErr;
+  }
+
+  // ==============================
+  // 6️⃣ Upsert message
+  // ==============================
+  const { error: msgErr } = await supabaseAdmin
+    .from("messages")
+    .upsert(
+      {
+        tenant_id: ch.tenant_id,
+        conversation_id: conv.id,
+        external_message_id: args.message_id,
+        direction: "in",
+        sender_id: args.from_id || null,
+        sender_name: fromName,
+        text: args.text,
+        attachments: null,
+        platform_ts: args.ts_iso,
+      },
+      { onConflict: "conversation_id,external_message_id" }
+    );
 
   if (msgErr) throw msgErr;
 }

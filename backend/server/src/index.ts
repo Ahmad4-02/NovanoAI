@@ -7,6 +7,7 @@ import conversationsRouter from "./routes/conversations.js";
 import messagesRouter from "./routes/messages.js";
 import { healthRouter } from "./routes/health.js";
 import { connectRouter } from "./routes/connect.js";
+import { sendRouter } from "./routes/send.js";
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use("/webhook", webhookRouter);
 app.use("/conversations", conversationsRouter);
 app.use("/messages", messagesRouter);
 app.use("/connect", connectRouter);
+app.use("/send", sendRouter);
 
 app.listen(env.PORT, () => {
   console.log(`🚀 Backend running on port ${env.PORT}`);

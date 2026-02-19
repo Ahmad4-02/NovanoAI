@@ -85,31 +85,38 @@ export default function Chat() {
   const active = conversations.find((c) => c.id === activeId);
 
   const onSend = async () => {
-    const text = draft.trim();
-    if (!text || !activeId) return;
+  const text = draft.trim();
+  if (!text || !activeId) return;
 
-    try {
-      await fetch(`${API}/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          conversationId: activeId,
-          text,
-        }),
-      });
+  try {
+    const resp = await fetch(`${API}/send/meta`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        conversationId: activeId,
+        text,
+      }),
+    });
 
-      setDraft("");
-
-      // optional: fetch immediately after sending (faster UX)
-      try {
-        const res = await fetch(`${API}/messages/${activeId}`);
-        const data = await res.json();
-        setMessages(data);
-      } catch {}
-    } catch (err) {
-      console.error("Send error", err);
+    if (!resp.ok) {
+      const errBody = await resp.text().catch(() => "");
+      console.error("Send failed:", resp.status, errBody);
+      return;
     }
-  };
+
+    setDraft("");
+
+    // optional: fetch immediately after sending (faster UX)
+    try {
+      const res = await fetch(`${API}/messages/${activeId}`);
+      const data = await res.json();
+      setMessages(data);
+    } catch {}
+  } catch (err) {
+    console.error("Send error", err);
+  }
+};
+
 
   return (
     <div

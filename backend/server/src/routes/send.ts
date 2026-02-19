@@ -8,7 +8,7 @@ export const sendRouter = Router();
  * POST /send/meta
  * body: { conversationId, text }
  */
-sendRouter.post("/meta", async (req, res) => {
+sendRouter.post("/", async (req, res) => {
   const conversationId = String(req.body?.conversationId || "");
   const text = String(req.body?.text || "");
 

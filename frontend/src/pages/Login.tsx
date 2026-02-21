@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "../supabase/supabaseClient";
 import { useNavigate } from "react-router-dom";
-import styles from "./Login.module.css";
+import styles from "./module/Login.module.css";
 
 const Login = () => {
   const [email, setEmail] = useState("");

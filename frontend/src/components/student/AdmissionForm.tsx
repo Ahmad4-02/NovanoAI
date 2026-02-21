@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getStudentById, getProgramsTable } from "../student/api";
-import { updateAdmission } from '../student/api';
+import { getStudentById, getProgramsTable } from "./api";
+import { updateAdmission } from './api';
 import type { Student } from './types'; // استيراد الواجهة الصريحة
 
 import { Save, ChevronLeft, User, BookOpen, DollarSign, GraduationCap, Info } from 'lucide-react';

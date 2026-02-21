@@ -7,14 +7,14 @@ import {
   insertStudent,
   deleteStudent,
   updateStudent,
-} from "../student/api";
+} from "../components/student/api";
 
-import { type Student, type NewStudentForm } from "../student/types";
-import StudentForm from "../student/StudentForm";
-import { StudentDetailsModal } from "../student/components";
-import ApplyForm from "../student/ApplyForm";
+import { type Student, type NewStudentForm } from "../components/student/types";
+import StudentForm from "../components/student/StudentForm";
+import { StudentDetailsModal } from "../components/student/components";
+import ApplyForm from "../components/student/ApplyForm";
 
-import styles from "./StudentsBoard.module.css";
+import styles from "./module/StudentsBoard.module.css";
 import { toast } from "react-hot-toast"; // تأكد من استيراد toast للتنبيهات
 
 /* ===================== */
@@ -221,87 +221,169 @@ export default function StudentsBoard() {
     setMsg("");
     setMsgType("");
   }
+  function formatDate(v: any) {
+  if (!v) return "-";
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return String(v);
+  return d.toLocaleDateString();
+}
+
+function getSupervisorName(id: any) {
+  if (!id) return "-";
+  const sup = supervisors.find((x) => x.id === id);
+  return sup?.Name ?? "-";
+}
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Students Board</h1>
-        <button className={styles.addButton} onClick={() => setShowStudentForm(true)}>
-          + Add Student
-        </button>
-      </div>
-
-      <div className={styles.tableContainer}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Full Name</th>
-              <th>Passport</th>
-              <th>Phone</th>
-              <th>Email</th>
-              <th>University</th>
-              <th>Program</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={8} className={styles.loadingText}>Loading students...</td></tr>
-            ) : students.length === 0 ? (
-              <tr><td colSpan={8} className={styles.loadingText}>No students found.</td></tr>
-            ) : (
-              students.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.id}</td>
-                  <td>{s.FullName}</td>
-                  <td>{s.PassportNumber}</td>
-                  <td>{s.PhoneNumber}</td>
-                  <td>{s.Email}</td>
-                  <td>{s.University || "-"}</td>
-                  <td>{s.ProgramName || "-"}</td>
-                  <td className={styles.actionsCell}>
-                    <button onClick={() => openDetailsModal(s)}>Details</button>
-                    <button onClick={() => handleEdit(s)}>Edit</button>
-                    <button onClick={() => handleApply(s)}>
-                      {s.ProgramName ? "Edit Admission" : "Apply"}
-                    </button>
-                    <button onClick={() => handleDelete(s.id)}>Delete</button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {showStudentForm && (
-        <StudentForm
-          form={form}
-          setForm={setForm}
-          saving={saving}
-          supervisors={supervisors}
-          onClose={handleCloseStudentForm}
-          onSubmit={isEditing ? handleUpdateStudent : handleAddStudent}
-          msg={msg}
-          msgType={msgType}
-          isEditing={isEditing}
-        />
-      )}
-
-      {showApplyForm && selectedStudent && (
-        <ApplyForm
-          student={selectedStudent}
-          onClose={() => setShowApplyForm(false)}
-        />
-      )}
-
-      {showDetails && selectedStudent && (
-        <StudentDetailsModal
-          student={selectedStudent}
-          onClose={() => setShowDetails(false)}
-        />
-      )}
+  <div className={styles.container}>
+    <div className={styles.header}>
+      <h1 className={styles.title}>Students Board</h1>
+      <button
+        className={styles.addButton}
+        onClick={() => setShowStudentForm(true)}
+      >
+        + Add Student
+      </button>
     </div>
-  );
+
+    <div className={styles.tableContainer}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Photo</th>
+            <th>Full Name</th>
+            <th>Passport</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Date of Birth</th>
+            <th>Nationality</th>
+            <th>Created By</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {loading ? (
+            <tr>
+              <td colSpan={10} className={styles.loadingText}>
+                Loading students...
+              </td>
+            </tr>
+          ) : students.length === 0 ? (
+            <tr>
+              <td colSpan={10} className={styles.loadingText}>
+                No students found.
+              </td>
+            </tr>
+          ) : (
+            students.map((s) => (
+              <tr
+                key={s.id}
+                className={styles.clickableRow}
+                onClick={() => openDetailsModal(s)}
+              >
+                {/* ID */}
+                <td>{s.id}</td>
+
+                {/* Photo */}
+                <td>
+                  {(s as any).PhotoUrl ? (
+                    <img
+                      src={(s as any).PhotoUrl}
+                      alt={s.FullName || "Student"}
+                      style={{
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "50%",
+                        objectFit: "cover",
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "50%",
+                        background: "#1e293b",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "12px",
+                        fontWeight: "700",
+                      }}
+                    >
+                      {(s.FullName || "S").charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </td>
+
+                {/* Full Name */}
+                <td>{s.FullName || "-"}</td>
+
+                {/* Passport */}
+                <td>{s.PassportNumber || "-"}</td>
+
+                {/* Phone */}
+                <td>{s.PhoneNumber || "-"}</td>
+
+                {/* Email */}
+                <td>{s.Email || "-"}</td>
+
+                {/* Date of Birth */}
+                <td>
+                  {s.DateofBirth ? new Date(s.DateofBirth).toLocaleDateString() : "-"}
+                </td>
+
+                {/* Nationality */}
+                <td>{s.Nationality || "-"}</td>
+
+                {/* Created By */}
+                <td>{s.RegistrarName || "-"}</td>
+
+                {/* Actions */}
+                <td className={styles.actionsCell}>
+                  <button
+                    className={`${styles.actionButton} ${styles.btnPrimary}`}
+                    onClick={(e) => {
+                      e.stopPropagation(); // يمنع فتح التفاصيل عند الضغط على الزر
+                      handleApply(s);
+                    }}
+                  >
+                    {s.ProgramName ? "Edit Admission" : "Apply"}
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+
+    {showStudentForm && (
+      <StudentForm
+        form={form}
+        setForm={setForm}
+        saving={saving}
+        supervisors={supervisors}
+        onClose={handleCloseStudentForm}
+        onSubmit={isEditing ? handleUpdateStudent : handleAddStudent}
+        msg={msg}
+        msgType={msgType}
+        isEditing={isEditing}
+      />
+    )}
+
+    {showApplyForm && selectedStudent && (
+      <ApplyForm student={selectedStudent} onClose={() => setShowApplyForm(false)} />
+    )}
+
+    {showDetails && selectedStudent && (
+      <StudentDetailsModal
+        student={selectedStudent}
+        onClose={() => setShowDetails(false)}
+      />
+    )}
+  </div>
+);
 }

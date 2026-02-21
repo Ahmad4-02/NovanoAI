@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import styles from "./Connect.module.css";
+import styles from "./module/Connect.module.css";
 
 
 const BACKEND = "https://novanoai1.onrender.com";

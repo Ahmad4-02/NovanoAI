@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../supabase/supabaseClient";
-import styles from "./Programs.module.css";
+import styles from "./module/Programs.module.css";
 import toast from "react-hot-toast";
 
 // تحديث الـ Interface ليتوافق مع أنواع البيانات في قاعدة البيانات (text)

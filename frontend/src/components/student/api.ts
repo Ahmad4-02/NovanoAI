@@ -1,6 +1,6 @@
 // src/student/api.ts (الكود الكامل مع الحقول الجديدة وتصحيح الأخطاء)
 
-import { supabase } from "../supabase/supabaseClient";
+import { supabase } from "../../supabase/supabaseClient";
 // ⚠️ تأكد أنك تستورد الواجهات ProgramData و NewProgramFormAPI
 import type { Student, NewStudentForm } from "./types"; // أو أي مكان تعرف فيه الطالب
 import { uploadSingleFile } from "./upload"; // (Existing import)

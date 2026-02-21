@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../supabase/supabaseClient";
 import toast from "react-hot-toast";
-import styles from "./UserManagement.module.css";
+import styles from "./module/UserManagement.module.css";
 import { UserPlus, Shield, Mail, Phone, Trash2, UserCheck, Edit, X, Lock } from "lucide-react";
 
 interface TeamMember {

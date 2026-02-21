@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Select from "react-select";
 import styles from "./ApplyForm.module.css";
 import type { Student } from "./types";
-import { supabase } from "../supabase/supabaseClient";
+import { supabase } from "../../supabase/supabaseClient";
 
 /* ===================== */
 /* Types                 */

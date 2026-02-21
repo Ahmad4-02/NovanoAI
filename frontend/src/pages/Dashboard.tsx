@@ -1,7 +1,7 @@
 // src/pages/Dashboard.tsx
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import styles from "./Dashboard.module.css";
+import styles from "./module/Dashboard.module.css";
 import { supabase } from "../supabase/supabaseClient";
 import { Zap, Activity, AlertTriangle, Clock } from 'lucide-react'; 
 

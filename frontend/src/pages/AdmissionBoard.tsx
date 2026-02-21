@@ -1,73 +1,20 @@
-// src/pages/AdmissionBoard.tsx
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "../supabase/supabaseClient";
 import SortableCard from "../components/SortableCard";
-import styles from "./AdmissionBoard.module.css";
+import StudentDetailsModal from "../components/Admission/StudentDetailsModal";
+import styles from "./module/AdmissionBoard.module.css";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import type { DropResult } from "@hello-pangea/dnd";
 
-
-// ⬅️ 1. إضافة حالة 'NewLead' ⬅️
-export const COLUMN_TITLES = {
-  NewLead: "New Lead",
-  New: "New Students",
-  MissingDocs: "Missing Docs",
-  Submitted: "Submitted",
-  AwaitingPreApproval: "Awaiting Approval",
-  PreApproved: "Approved",
-  AwaitingPayment: "Awaiting Payment",
-  Paid: "Paid",
-  AwaitingFinalApproval: "Awaiting Final Approval",
-  Completed: "Completed",
-  Cancelled: "Cancelled",
-} as const;
-
-export type ApplicationStatus = keyof typeof COLUMN_TITLES;
-
-export type Student = {
-  id: number;
-  PassportNumber: string;
-  FullName: string;
-  Nationality: string;
-  DateofBirth: string;
-  FatherName: string;
-  MotherName: string;
-  PlaceofBirth: string;
-  Gender: string;
-  PhoneNumber: string;
-  Email: string;
-  AppliedDegree: string;
-  HighSchoolName: string;
-  HighSchoolCountry: string;
-  Grade: string;
-  Photo: string | null;
-  Passport: string | null;
-  Transcript: string | null;
-  YOSCertificate: string | null;
-  LanguageCertificate: string | null;
-  Diploma: string | null;
-  RegistrarName: string;
-  ApplicationStatus: ApplicationStatus | null;
-  createdat: string;
-  ProgramName?: string;
-  UniversityName?: string;
-};
-
-const COLUMN_ORDER: ApplicationStatus[] = [
-  "NewLead",
-  "New",
-  "MissingDocs",
-  "Submitted",
-  "AwaitingPreApproval",
-  "PreApproved",
-  "AwaitingPayment",
-  "Paid",
-  "AwaitingFinalApproval",
-  "Completed",
-  "Cancelled",
-];
+import {
+  type Student,
+  type ApplicationStatus,
+  COLUMN_ORDER,
+  COLUMN_TITLES,
+} from "../components/Admission/types";
 
 type ColumnsState = Record<ApplicationStatus, Student[]>;
+
 const STATUS_SET = new Set<ApplicationStatus>(COLUMN_ORDER);
 
 function createEmptyColumns(): ColumnsState {
@@ -90,76 +37,134 @@ export default function AdmissionBoard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "ALL">("ALL");
 
-  // 🧾 Modal تفاصيل الطالب
+  // 🧾 Modal (Read-only)
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [showDetails, setShowDetails] = useState(false);
 
-  // تحميل الطلاب من Supabase
+  // تحميل البيانات:
+  // 1) من applicationsTable
+  // 2) ثم من StudentsTable حسب الاسم
   const loadStudents = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
 
-      const { data, error } = await supabase
-        .from("StudentsTable")
+      // 1) applicationsTable
+      const { data: apps, error: appsErr } = await supabase
+        .from("applicationsTable")
         .select("*")
         .order("id", { ascending: true });
 
-      if (error) {
-        console.error(error);
-        setError("خطأ أثناء تحميل البيانات من القاعدة.");
+      if (appsErr) {
+        console.error(appsErr);
+        setError("خطأ أثناء تحميل بيانات التقديم (applicationsTable).");
         setColumns(createEmptyColumns());
         return;
       }
 
+      const appRows = apps || [];
+
+      // أسماء الطلاب من التطبيقات
+      const names = Array.from(
+        new Set(
+          appRows
+            .map((x: any) => String(x.student_name || "").trim())
+            .filter((n: string) => n.length > 0)
+        )
+      );
+
+      // 2) StudentsTable by FullName IN (names)
+      // ملاحظة: لو الأسماء كثيرة جداً، نقدر نعمل chunking لاحقاً.
+      let studentsMap = new Map<string, any>();
+      if (names.length > 0) {
+        const { data: studentsData, error: studentsErr } = await supabase
+          .from("StudentsTable")
+          .select("*")
+          .in("FullName", names);
+
+        if (studentsErr) {
+          console.error(studentsErr);
+          // نكمل حتى لو فشلنا في الطلاب، بس نخليهم فاضيين
+          studentsMap = new Map();
+        } else {
+          (studentsData || []).forEach((s: any) => {
+            const key = String(s.FullName || "").trim();
+            if (key) studentsMap.set(key, s);
+          });
+        }
+      }
+
       const next = createEmptyColumns();
 
-      (data || []).forEach((raw: any) => {
-        const rawStatus: string = raw.ApplicationStatus || "New";
+      appRows.forEach((app: any) => {
+        const appName = String(app.student_name || "").trim();
 
+        // status من applicationsTable
+        const rawStatus: string = app.admission_status || "New";
         const normalizedStatus: ApplicationStatus = STATUS_SET.has(rawStatus as ApplicationStatus)
           ? (rawStatus as ApplicationStatus)
           : "New";
 
-        const initialStatus: ApplicationStatus =
-          raw.ApplicationStatus === "New" && !raw.PassportNumber ? "NewLead" : normalizedStatus;
+        // student row من StudentsTable
+        const st = studentsMap.get(appName);
 
-        const student: Student = {
-          id: raw.id,
-          PassportNumber: raw.PassportNumber ?? "",
-          FullName: raw.FullName ?? "",
-          Nationality: raw.Nationality ?? "",
-          DateofBirth: raw.DateofBirth ?? "",
-          FatherName: raw.FatherName ?? "",
-          MotherName: raw.MotherName ?? "",
-          PlaceofBirth: raw.PlaceofBirth ?? "",
-          Gender: raw.Gender ?? "",
-          PhoneNumber: raw.PhoneNumber ?? "",
-          Email: raw.Email ?? "",
-          AppliedDegree: raw.AppliedDegree ?? "",
-          HighSchoolName: raw.HighSchoolName ?? "",
-          HighSchoolCountry: raw.HighSchoolCountry ?? "",
-          Grade: raw.Grade ?? "",
-          Photo: raw.Photo ?? null,
-          Passport: raw.Passport ?? null,
-          Transcript: raw.Transcript ?? null,
-          YOSCertificate: raw.YOSCertificate ?? null,
-          LanguageCertificate: raw.LanguageCertificate ?? null,
-          Diploma: raw.Diploma ?? null,
-          RegistrarName: raw.RegistrarName ?? "",
-          ApplicationStatus: initialStatus,
-          createdat: raw.createdat ?? "",
-          ProgramName: raw.ProgramName ?? "",
-          UniversityName: raw.UniversityName ?? "",
+        // منطق NewLead: إذا status New + ما عنده PassportNumber
+        const passportNum = st?.PassportNumber ?? "";
+        const initialStatus: ApplicationStatus =
+          normalizedStatus === "New" && !passportNum ? "NewLead" : normalizedStatus;
+
+        const merged: Student = {
+          // applicationsTable
+          application_id: Number(app.id),
+          student_name: appName,
+          university: app.university ?? "",
+          department: app.department ?? "",
+          degree: app.degree ?? "",
+          language: app.language ?? "",
+          intake: app.intake ?? "",
+          admission_status: initialStatus,
+          user_name: app.user_name ?? "",
+          role: app.role ?? "",
+          created_by: app.created_by ?? "",
+          created_at: app.created_at ?? "",
+
+          // StudentsTable (نفس الداتا القديمة)
+          id: st?.id ?? null,
+          PassportNumber: st?.PassportNumber ?? "",
+          FullName: st?.FullName ?? appName, // لو ما لقينا طالب، نخلي الاسم من application
+          Nationality: st?.Nationality ?? "",
+          DateofBirth: st?.DateofBirth ?? "",
+          FatherName: st?.FatherName ?? "",
+          MotherName: st?.MotherName ?? "",
+          PlaceofBirth: st?.PlaceofBirth ?? "",
+          Gender: st?.Gender ?? "",
+          PhoneNumber: st?.PhoneNumber ?? "",
+          Email: st?.Email ?? "",
+          AppliedDegree: st?.AppliedDegree ?? "",
+          HighSchoolName: st?.HighSchoolName ?? "",
+          HighSchoolCountry: st?.HighSchoolCountry ?? "",
+          Grade: st?.Grade ?? "",
+
+          Photo: st?.Photo ?? null,
+          Passport: st?.Passport ?? null,
+          Transcript: st?.Transcript ?? null,
+          YOSCertificate: st?.YOSCertificate ?? null,
+          LanguageCertificate: st?.LanguageCertificate ?? null,
+          Diploma: st?.Diploma ?? null,
+
+          RegistrarName: st?.RegistrarName ?? "",
+          ProgramName: st?.ProgramName ?? "",
+          UniversityName: st?.UniversityName ?? "",
+          createdat: st?.createdat ?? "",
         };
 
-        next[initialStatus].push(student);
+        next[initialStatus].push(merged);
       });
 
       setColumns(next);
     } catch (e) {
       console.error(e);
-      setError("حدث خطأ غير متوقع أثناء تحميل الطلاب.");
+      setError("حدث خطأ غير متوقع أثناء تحميل البيانات.");
       setColumns(createEmptyColumns());
     } finally {
       setIsLoading(false);
@@ -170,14 +175,14 @@ export default function AdmissionBoard() {
     loadStudents();
   }, [loadStudents]);
 
-  // تحديث الحالة في Supabase
-  const updateStudentStatusInSupabase = async (studentId: number, newStatus: ApplicationStatus) => {
+  // تحديث الحالة في applicationsTable فقط
+  const updateStudentStatusInSupabase = async (applicationId: number, newStatus: ApplicationStatus) => {
     setIsUpdating(true);
 
     const { error } = await supabase
-      .from("StudentsTable")
-      .update({ ApplicationStatus: newStatus })
-      .eq("id", studentId);
+      .from("applicationsTable")
+      .update({ admission_status: newStatus })
+      .eq("id", applicationId);
 
     setIsUpdating(false);
 
@@ -188,7 +193,7 @@ export default function AdmissionBoard() {
     }
   };
 
-  // ✅ hover auto-scroll (يمين/يسار) — نسخة واحدة صحيحة مع cleanup
+  // ✅ hover auto-scroll (يمين/يسار)
   useEffect(() => {
     const board = boardRef.current;
     if (!board) return;
@@ -229,7 +234,7 @@ export default function AdmissionBoard() {
     };
   }, []);
 
-  // فلترة الطلاب بالبحث
+  // فلترة البحث
   const applySearchFilter = (list: Student[]) => {
     let result = list;
 
@@ -237,10 +242,10 @@ export default function AdmissionBoard() {
       const q = searchTerm.toLowerCase();
       result = result.filter((s) => {
         return (
-          s.FullName.toLowerCase().includes(q) ||
-          (s.PassportNumber && s.PassportNumber.toLowerCase().includes(q)) ||
-          (s.UniversityName && s.UniversityName.toLowerCase().includes(q)) ||
-          (s.ProgramName && s.ProgramName.toLowerCase().includes(q))
+          (s.FullName || "").toLowerCase().includes(q) ||
+          (s.PassportNumber || "").toLowerCase().includes(q) ||
+          (s.UniversityName || s.university || "").toLowerCase().includes(q) ||
+          (s.ProgramName || s.department || "").toLowerCase().includes(q)
         );
       });
     }
@@ -268,6 +273,7 @@ export default function AdmissionBoard() {
     const sourceCol = source.droppableId as ApplicationStatus;
     const destCol = destination.droppableId as ApplicationStatus;
 
+    // DB status: لو نقل من NewLead إلى New نخزن New
     const newStatusForDB: ApplicationStatus =
       sourceCol === "NewLead" && destCol === "New" ? "New" : destCol;
 
@@ -278,7 +284,7 @@ export default function AdmissionBoard() {
       const [moved] = sourceItems.splice(source.index, 1);
       if (!moved) return prev;
 
-      const updatedMoved: Student = { ...moved, ApplicationStatus: destCol };
+      const updatedMoved: Student = { ...moved, admission_status: destCol };
       destItems.splice(destination.index, 0, updatedMoved);
 
       return {
@@ -288,6 +294,7 @@ export default function AdmissionBoard() {
       };
     });
 
+    // مهم: draggableId رح نخليه application_id
     await updateStudentStatusInSupabase(Number(draggableId), newStatusForDB);
   };
 
@@ -309,7 +316,7 @@ export default function AdmissionBoard() {
           <h1 className={styles.title}>Admission Board</h1>
           {!isLoading && totalVisibleStudents === 0 && !error && (
             <p className="mt-1 text-sm text-gray-400">
-              لا يوجد طلاب في النظام حالياً (تحقق من StudentsTable في Supabase).
+              لا يوجد طلاب في النظام حالياً.
             </p>
           )}
         </div>
@@ -338,36 +345,7 @@ export default function AdmissionBoard() {
           >
             <option value="ALL">All statuses</option>
             {COLUMN_ORDER.map((status) => (
-              <option
-                key={status}
-                value={status}
-                style={{
-                  color:
-                    status === "NewLead"
-                      ? "#6daef0"
-                      : status === "New"
-                      ? "#10b981"
-                      : status === "MissingDocs"
-                      ? "#E67E22"
-                      : status === "Submitted"
-                      ? "#F1C40F"
-                      : status === "AwaitingPreApproval"
-                      ? "#9B59B6"
-                      : status === "PreApproved"
-                      ? "#2ECC71"
-                      : status === "AwaitingPayment"
-                      ? "#C0392B"
-                      : status === "Paid"
-                      ? "#16A085"
-                      : status === "AwaitingFinalApproval"
-                      ? "#7F8C8D"
-                      : status === "Completed"
-                      ? "#27AE60"
-                      : status === "Cancelled"
-                      ? "#E74C3C"
-                      : "white",
-                }}
-              >
+              <option key={status} value={status}>
                 {COLUMN_TITLES[status]}
               </option>
             ))}
@@ -405,10 +383,7 @@ export default function AdmissionBoard() {
               const students = applySearchFilter(baseStudents);
 
               return (
-                <section
-                  key={columnId}
-                  className={`${styles.column} ${styles[`column${columnId}`]}`}
-                >
+                <section key={columnId} className={`${styles.column} ${styles[`column${columnId}`]}`}>
                   <header className={styles.columnHeader}>
                     <span className={styles.columnTitle}>{COLUMN_TITLES[columnId]}</span>
                     <span className={styles.columnCount}>{students.length}</span>
@@ -428,8 +403,8 @@ export default function AdmissionBoard() {
                         ) : (
                           students.map((student, index) => (
                             <Draggable
-                              key={student.id}
-                              draggableId={String(student.id)}
+                              key={student.application_id}
+                              draggableId={String(student.application_id)} // ✅ مهم: نستخدم application_id
                               index={index}
                               isDragDisabled={isDragDisabled}
                             >
@@ -443,7 +418,7 @@ export default function AdmissionBoard() {
                                   }`}
                                   onClick={() => openDetails(student)}
                                 >
-                                  <SortableCard student={student} />
+                                  <SortableCard student={student as any} />
                                 </div>
                               )}
                             </Draggable>
@@ -461,60 +436,10 @@ export default function AdmissionBoard() {
         </div>
       </DragDropContext>
 
-      {/* Modal تفاصيل الطالب */}
+      {/* Modal (Read-only) */}
       {showDetails && selectedStudent && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-[#020617] w-full max-w-3xl mx-4 rounded-2xl shadow-2xl border border-gray-700 max-h-[90vh] overflow-y-auto">
-            <div className="px-6 py-4 border-b border-gray-800 flex justify-between items-center">
-              <h2 className="text-lg font-semibold">
-                Student Details – {selectedStudent.FullName}
-              </h2>
-              <button
-                type="button"
-                onClick={closeDetails}
-                className="text-gray-400 hover:text-white text-xl leading-none"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="px-6 py-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <DetailItem label="Full Name" value={selectedStudent.FullName} />
-              <DetailItem label="Passport Number" value={selectedStudent.PassportNumber} />
-              <DetailItem label="Nationality" value={selectedStudent.Nationality} />
-              <DetailItem label="Date of Birth" value={selectedStudent.DateofBirth} />
-              <DetailItem label="Place of Birth" value={selectedStudent.PlaceofBirth} />
-              <DetailItem label="Gender" value={selectedStudent.Gender} />
-              <DetailItem label="Phone" value={selectedStudent.PhoneNumber} />
-              <DetailItem label="Email" value={selectedStudent.Email} />
-              <DetailItem label="Applied Degree" value={selectedStudent.AppliedDegree} />
-              <DetailItem label="High School" value={selectedStudent.HighSchoolName} />
-              <DetailItem label="High School Country" value={selectedStudent.HighSchoolCountry} />
-              <DetailItem label="Grade" value={selectedStudent.Grade} />
-              <DetailItem label="Father Name" value={selectedStudent.FatherName} />
-              <DetailItem label="Mother Name" value={selectedStudent.MotherName} />
-              <DetailItem label="Program Name" value={selectedStudent.ProgramName || ""} />
-              <DetailItem label="University" value={selectedStudent.UniversityName || ""} />
-              <DetailItem label="Registrar" value={selectedStudent.RegistrarName} />
-              <DetailItem
-                label="Status"
-                value={COLUMN_TITLES[selectedStudent.ApplicationStatus as ApplicationStatus]}
-              />
-              <DetailItem label="Created At" value={selectedStudent.createdat} />
-            </div>
-          </div>
-        </div>
+        <StudentDetailsModal student={selectedStudent} onClose={closeDetails} />
       )}
-    </div>
-  );
-}
-
-function DetailItem({ label, value }: { label: string; value: string | null }) {
-  if (!value) return null;
-  return (
-    <div>
-      <p className="text-xs text-gray-400">{label}</p>
-      <p className="text-sm text-gray-100 break-all">{value}</p>
     </div>
   );
 }

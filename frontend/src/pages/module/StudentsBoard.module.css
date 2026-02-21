@@ -1,0 +1,140 @@
+/* StudentsBoard.module.css */
+.container {
+  padding: 1.5rem 1rem;   /* بدل 2rem */
+  color: white;
+  max-width: 1600px;      /* يعطي عرض أكبر */
+  margin: 0 auto;         /* يخليه بالنص */
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #facc15; /* goldDark */
+}
+
+.addButton {
+  background-color: #2563eb;
+  color: #fff;
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.addButton:hover {
+  opacity: 0.9;
+}
+
+.tableContainer {
+  background-color: #0b1120;
+  border: 1px solid #1e293b;
+  border-radius: 1rem;
+  overflow: hidden;
+  width: 100%;            /* مهم */
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 1100px;
+}
+
+.table th {
+  text-align: left;
+  padding: 0.9rem 1.1rem;
+  background-color: #020617;
+  color: #94a3b8;
+  font-size: 0.75rem;      /* كان 0.875rem */
+}
+
+.table td {
+  padding: 0.9rem 1.1rem;
+  border-top: 1px solid #1e293b;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* hover row */
+.table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Loading / Empty */
+.loadingText {
+  text-align: center;
+  padding: 24px;
+  color: #94a3b8;
+}
+
+/* Actions */
+.actionsCell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* زر عام للأكشن */
+.actionButton {
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  font-size: 0.6rem;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: white;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s;
+}
+
+.actionButton:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+/* ألوان الأكشن مثل المظهر العام */
+.btnGhost {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.btnPrimary {
+  background: rgba(37, 99, 235, 0.25);
+  border-color: rgba(37, 99, 235, 0.5);
+  color: #93c5fd;
+}
+
+.btnSuccess {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+}
+
+.btnDanger {
+  background: rgba(239, 68, 68, 0.20);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #f87171;
+}
+
+.clickableName {
+  cursor: pointer;
+  font-weight: 700;
+  color: #93c5fd;
+  transition: color 0.2s ease;
+}
+
+.clickableName:hover {
+  color: #60a5fa;
+  text-decoration: underline;
+}
+
+.clickableRow { cursor: pointer; }
+.clickableRow:hover td { background: rgba(255,255,255,0.04); }

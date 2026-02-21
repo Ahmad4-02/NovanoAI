@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase/supabaseClient";
 import type { Application } from "../components/application";
-import styles from "./ApplicationsBoard.module.css";
+import styles from "./module/ApplicationsBoard.module.css";
 
 const ApplicationsBoard = () => {
   const [applications, setApplications] = useState<Application[]>([]);

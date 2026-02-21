@@ -5,7 +5,7 @@ import {
     AlertTriangle, CheckCircle, Wallet, TrendingUp, X, Save, 
     Printer, MessageCircle, FileSpreadsheet, Search 
 } from 'lucide-react';
-import styles from './Finance.module.css';
+import styles from './module/Finance.module.css';
 import { toast } from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 

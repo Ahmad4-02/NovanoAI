@@ -1,5 +1,5 @@
 // src/student/upload.ts
-import { supabase } from "../supabase/supabaseClient";
+import { supabase } from "../../supabase/supabaseClient";
 
 // تنظيف الأسماء لتناسب اسم الملف
 export function cleanString(str: string): string {

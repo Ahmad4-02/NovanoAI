@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase/supabaseClient";
-import styles from "./Universities.module.css";
+import styles from "./module/Universities.module.css";
 import toast from "react-hot-toast";
 import { Search, Globe, School, ExternalLink } from "lucide-react";
 

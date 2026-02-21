@@ -1,5 +1,5 @@
 .container {
-  height: 100vh;
+  height: 100%;
   display: flex;
   background: #0b141a;
   color: #e9edef;
@@ -335,4 +335,23 @@
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
+}
+
+.infoBody::-webkit-scrollbar {
+  width: 4px;
+}
+
+.infoBody::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.6);
+  border-radius: 50px;
+}
+
+.infoBody::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 1);
+}
+
+/* Firefox */
+.infoBody {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.6) transparent;
 }

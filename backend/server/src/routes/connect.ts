@@ -30,6 +30,28 @@ type DebugTokenResponse = {
 };
 
 /* ===================================================== */
+/* Idempotency: prevent using same OAuth code twice       */
+/* ===================================================== */
+
+const usedOauthCodes = new Map<string, number>(); // code -> timestamp (ms)
+const OAUTH_CODE_TTL_MS = 2 * 60_000; // 2 minutes
+
+function markAndCheckUsedCode(code: string) {
+  const now = Date.now();
+
+  // cleanup old entries
+  for (const [c, t] of usedOauthCodes.entries()) {
+    if (now - t > OAUTH_CODE_TTL_MS) usedOauthCodes.delete(c);
+  }
+
+  // true => already used
+  if (usedOauthCodes.has(code)) return true;
+
+  usedOauthCodes.set(code, now);
+  return false;
+}
+
+/* ===================================================== */
 /* Helpers                                               */
 /* ===================================================== */
 
@@ -152,6 +174,15 @@ connectRouter.get("/meta/callback", async (req, res) => {
       .status(200)
       .type("html")
       .send(closeTabHtml("error", { reason: "missing_code_or_state" }));
+  }
+
+  // ✅ prevent double-processing same code
+  if (markAndCheckUsedCode(code)) {
+    console.log("DUPLICATE META CALLBACK (code already processed)");
+    return res
+      .status(200)
+      .type("html")
+      .send(closeTabHtml("success", { note: "duplicate_callback" }));
   }
 
   try {
@@ -309,9 +340,26 @@ connectRouter.get("/meta/callback", async (req, res) => {
 
     return res.status(200).type("html").send(closeTabHtml("success", { mode }));
   } catch (e: any) {
+    const metaErr = e?.response?.data?.error;
+    const subcode = metaErr?.error_subcode;
+
+    // ✅ Meta OAuth code is one-time-use; duplicate callback triggers 36009
+    if (subcode === 36009) {
+      console.log(
+        "Meta OAuth code already used (duplicate callback). Returning success."
+      );
+      return res
+        .status(200)
+        .type("html")
+        .send(closeTabHtml("success", { note: "code_already_used" }));
+    }
+
     console.error("META CALLBACK ERROR:", e?.response?.data || e);
     const reason = e?.message ? String(e.message) : "server_error";
-    return res.status(200).type("html").send(closeTabHtml("error", { reason }));
+    return res
+      .status(200)
+      .type("html")
+      .send(closeTabHtml("error", { reason, meta: metaErr }));
   }
 });
 
@@ -319,6 +367,11 @@ connectRouter.get("/meta/callback", async (req, res) => {
 /* Channels API                                          */
 /* ===================================================== */
 
+/**
+ * GET /connect/channels
+ * - إذا أرسلت tenant_id: يفلتر عليه
+ * - إذا ما أرسلت: يرجّع كل الداتا
+ */
 connectRouter.get("/channels", async (req, res) => {
   try {
     const tenant_id = String(req.query.tenant_id || "");
@@ -346,7 +399,8 @@ connectRouter.delete("/channels/:id", async (req, res) => {
     const tenant_id = String(req.body?.tenant_id || "");
 
     if (!id) return res.status(400).json({ error: "id required" });
-    if (!tenant_id) return res.status(400).json({ error: "tenant_id required" });
+    if (!tenant_id)
+      return res.status(400).json({ error: "tenant_id required" });
 
     const { error } = await supabaseAdmin
       .from("channels")

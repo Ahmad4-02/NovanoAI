@@ -11,7 +11,9 @@ export type ExchangeTokenResponse = {
 };
 
 /** Exchange OAuth code -> short-lived user access token */
-export async function exchangeCodeForToken(code: string): Promise<ExchangeTokenResponse> {
+export async function exchangeCodeForToken(
+  code: string
+): Promise<ExchangeTokenResponse> {
   const { data } = await axios.get(`${GRAPH}/oauth/access_token`, {
     params: {
       client_id: env.META_APP_ID,
@@ -67,10 +69,7 @@ export type MetaPage = {
 };
 
 /** List pages the user manages */
-export async function listUserPages(
-  userAccessToken: string,
-  mode: ListPagesMode
-) {
+export async function listUserPages(userAccessToken: string, mode: ListPagesMode) {
   const fields =
     mode === "instagram"
       ? "id,name,access_token,instagram_business_account{id,username}"
@@ -94,6 +93,34 @@ export async function subscribeAppToPage(pageId: string, pageAccessToken: string
   });
 
   return data;
+}
+
+/** ✅ Fetch Messenger user profile via PSID */
+export async function getSenderProfile(
+  senderId: string,
+  pageAccessToken: string
+): Promise<{ name: string | null; profile_pic: string | null }> {
+  try {
+    const { data } = await axios.get(`${GRAPH}/${senderId}`, {
+      params: {
+        fields: "first_name,last_name,profile_pic",
+        access_token: pageAccessToken,
+      },
+    });
+
+    const composedName =
+      [data?.first_name, data?.last_name].filter(Boolean).join(" ").trim() || null;
+
+    const profilePic =
+      typeof data?.profile_pic === "string" && data.profile_pic.trim()
+        ? data.profile_pic.trim()
+        : null;
+
+    return { name: composedName, profile_pic: profilePic };
+  } catch (error: any) {
+    console.error("Graph profile fetch failed:", error?.response?.data || error);
+    return { name: null, profile_pic: null };
+  }
 }
 
 /** Fetch Instagram Business Account linked to a Facebook Page */

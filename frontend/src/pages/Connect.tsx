@@ -39,15 +39,25 @@ useEffect(() => {
 
   // جلب القنوات من السيرفر
   const loadChannels = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${BACKEND}/connect/channels?tenant_id=${encodeURIComponent(tenantId)}`);
-      const json = await res.json();
-      setChannels((json.channels || []) as ConnectedChannel[]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  setLoading(true);
+  try {
+    const url = `${BACKEND}/connect/channels?tenant_id=${encodeURIComponent(tenantId)}&_=${Date.now()}`;
+
+    const res = await fetch(url, {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        "Cache-Control": "no-cache",
+        Pragma: "no-cache",
+      },
+    });
+
+    const json = await res.json();
+    setChannels((json.channels || []) as ConnectedChannel[]);
+  } finally {
+    setLoading(false);
+  }
+};
 
   // فصل قناة
   const disconnect = async (id: string, tenant_id: string) => {
@@ -120,7 +130,7 @@ useEffect(() => {
         <tbody>
           {(loading || channels.length === 0) && (
             <tr>
-              <td colSpan={4} className={styles.empty}>
+              <td colSpan={5} className={styles.empty}>
                 {loading ? "Loading..." : "No active channels"}
               </td>
             </tr>

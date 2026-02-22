@@ -337,7 +337,6 @@ export default function Chat() {
         <div className={styles.infoBody}>
           <InfoRow label="Full Name" value={lead?.full_name} />
           <InfoRow label="Name" value={lead?.name} />
-          <InfoRow label="Avatar URL" value={lead?.avatar_url} />
           <InfoRow label="Label" value={lead?.label} />
           <InfoRow label="Tags" value={lead?.tags?.join(", ")} />
           <InfoRow label="Assigned Agent ID" value={lead?.assigned_agent_id} />
@@ -373,8 +372,7 @@ export default function Chat() {
           <InfoRow label="Registrar Name" value={lead?.registrar_name} />
           <InfoRow label="Application Status" value={lead?.application_status} />
           <InfoRow label="Referred By" value={lead?.referred_by} />
-          <InfoRow label="Notes" value={lead?.notes} />
-
+          
           <div className={styles.notesBox}>
             <div className={styles.notesLabel}>Notes</div>
             <div className={styles.notesText}>{lead?.notes?.trim() || "—"}</div>

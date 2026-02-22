@@ -1,8 +1,9 @@
-import type { Student } from "./Admission/types";
+import type { Student } from "./types";
 
 export default function SortableCard({ student }: { student: Student }) {
   return (
     <div className="p-4 bg-dark2 rounded-lg border border-dark1 shadow-lg">
+
       <p className="font-bold text-white text-sm">
         {student.FullName}
       </p>
@@ -15,8 +16,12 @@ export default function SortableCard({ student }: { student: Student }) {
         Registrar: {student.RegistrarName}
       </p>
 
-      <p className="text-xs text-gray-300 mt-2">
-        Status: {student.admission_status}
+      <p className="text-xs text-gray-400">
+        University: {student.university}
+      </p>
+
+      <p className="text-xs text-gray-400">
+        Program Name: {student.ProgramName}
       </p>
     </div>
   );

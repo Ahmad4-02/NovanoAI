@@ -1,12 +1,15 @@
+// src/routes/connect.ts
 import { Router } from "express";
 import crypto from "crypto";
 import { env } from "../env.js";
 import { supabaseAdmin } from "../supabase.js";
 import {
   exchangeCodeForToken,
+  exchangeForLongLivedUserToken,
   debugToken,
   listUserPages,
   subscribeAppToPage,
+  getInstagramBusinessAccount,
 } from "../meta/graph.js";
 
 export const connectRouter = Router();
@@ -71,6 +74,23 @@ function comingSoonHtml() {
   `;
 }
 
+function assertScopes(mode: Mode, scopes: string[]) {
+  if (mode !== "instagram") return;
+
+  // سكوبات نحتاجها غالباً للـ IG + Pages
+  const needed = [
+    "instagram_basic",
+    "instagram_manage_messages",
+    "pages_show_list",
+    "pages_read_engagement",
+  ];
+
+  const missing = needed.filter((s) => !scopes.includes(s));
+  if (missing.length) {
+    throw new Error(`missing_scopes:${missing.join(",")}`);
+  }
+}
+
 /* ===================================================== */
 /* START OAUTH                                           */
 /* ===================================================== */
@@ -88,9 +108,16 @@ connectRouter.get("/meta/start", (req, res) => {
   const csrf = crypto.randomBytes(16).toString("hex");
   const state = `${tenant_id}:${csrf}:${mode}`;
 
+  // ✅ وسّعنا سكوبات الإنستا لتفادي مشاكل القراءة/الربط
   const scopeByMode: Record<Mode, string[]> = {
     facebook: ["pages_show_list", "pages_manage_metadata", "pages_messaging"],
-    instagram: ["pages_show_list", "instagram_basic", "instagram_manage_messages"],
+    instagram: [
+      "pages_show_list",
+      "pages_read_engagement",
+      "pages_manage_metadata",
+      "instagram_basic",
+      "instagram_manage_messages",
+    ],
     whatsapp: [],
   };
 
@@ -138,15 +165,28 @@ connectRouter.get("/meta/callback", async (req, res) => {
         .send(closeTabHtml("error", { reason: "bad_state" }));
     }
 
-    // 1) Exchange code -> user token
+    // 1) Exchange code -> short-lived user token
     const tok = await exchangeCodeForToken(code);
-    const userAccessToken = tok.access_token;
+    const shortUserToken = tok.access_token;
 
-    // 2) Debug token -> meta user id
+    // 2) Exchange -> long-lived user token (أفضل للاستقرار)
+    const longTok = await exchangeForLongLivedUserToken(shortUserToken);
+    const userAccessToken = longTok.access_token;
+
+    // 3) Debug token -> validate + get meta user id + scopes
     const dbg = (await debugToken(userAccessToken)) as DebugTokenResponse;
-    const meta_user_id = String(dbg?.data?.user_id || "");
 
-    // 3) ✅ integration: update if exists else insert
+    if (!dbg?.data?.is_valid) {
+      throw new Error("meta_token_invalid");
+    }
+
+    const scopes = dbg?.data?.scopes ?? [];
+    assertScopes(mode, scopes);
+
+    const meta_user_id = String(dbg?.data?.user_id || "");
+    if (!meta_user_id) throw new Error("missing_meta_user_id");
+
+    // 4) integration: update if exists else insert
     const { data: existing, error: exErr } = await supabaseAdmin
       .from("integrations")
       .select("id")
@@ -164,7 +204,7 @@ connectRouter.get("/meta/callback", async (req, res) => {
         .update({
           status: "connected",
           meta_user_id,
-          meta_access_token: userAccessToken,
+          meta_access_token: userAccessToken, // نخزّن long-lived
         })
         .eq("id", existing.id)
         .select("id")
@@ -180,7 +220,7 @@ connectRouter.get("/meta/callback", async (req, res) => {
           platform: "meta",
           status: "connected",
           meta_user_id,
-          meta_access_token: userAccessToken,
+          meta_access_token: userAccessToken, // نخزّن long-lived
         })
         .select("id")
         .single();
@@ -189,19 +229,35 @@ connectRouter.get("/meta/callback", async (req, res) => {
       integration_id = ins.id;
     }
 
-    // 4) Get pages
+    // 5) Get pages
     const pages = await listUserPages(
       userAccessToken,
       mode === "instagram" ? "instagram" : "facebook"
     );
 
+    console.log(
+      "PAGES:",
+      pages.map((p) => ({
+        id: p.id,
+        name: p.name,
+        has_token: !!p.access_token,
+        ig_from_me_accounts: p.instagram_business_account?.id,
+      }))
+    );
+
     for (const p of pages) {
       if (!p.access_token) continue;
 
-      // subscribe للويبهوك (اختياري)
-      await subscribeAppToPage(p.id, p.access_token).catch(() => {});
+      // Subscribe webhooks (لا تسكت الأخطاء عشان التشخيص)
+      try {
+        const sub = await subscribeAppToPage(p.id, p.access_token);
+        console.log("Subscribed to page:", p.id, sub);
+      } catch (e: any) {
+        console.log("Subscribe error:", e?.response?.data || e);
+      }
 
-      if (mode === "facebook") {
+      // خزّن صفحة الفيسبوك كـ channel دائماً
+      {
         const { error: upErr } = await supabaseAdmin.from("channels").upsert(
           {
             tenant_id,
@@ -217,20 +273,37 @@ connectRouter.get("/meta/callback", async (req, res) => {
         if (upErr) throw upErr;
       }
 
-      if (mode === "instagram" && p.instagram_business_account?.id) {
-        const { error: igErr } = await supabaseAdmin.from("channels").upsert(
-          {
-            tenant_id,
-            integration_id,
-            platform: "instagram",
-            external_id: p.instagram_business_account.id,
-            name: p.instagram_business_account.username ?? `${p.name} (IG)`,
-            page_id: p.id,
-            access_token: p.access_token,
-          },
-          { onConflict: "tenant_id,platform,external_id" }
-        );
-        if (igErr) throw igErr;
+      // Instagram: هات الحساب المرتبط بالصفحة
+      if (mode === "instagram") {
+        try {
+          const ig =
+            p.instagram_business_account?.id
+              ? {
+                  id: p.instagram_business_account.id,
+                  username: p.instagram_business_account.username,
+                }
+              : await getInstagramBusinessAccount(p.id, p.access_token);
+
+          console.log("IG result:", { pageId: p.id, pageName: p.name, ig });
+
+          if (ig?.id) {
+            const { error: igErr } = await supabaseAdmin.from("channels").upsert(
+              {
+                tenant_id,
+                integration_id,
+                platform: "instagram",
+                external_id: ig.id,
+                name: ig.username ?? `${p.name} (IG)`,
+                page_id: p.id,
+                access_token: p.access_token,
+              },
+              { onConflict: "tenant_id,platform,external_id" }
+            );
+            if (igErr) throw igErr;
+          }
+        } catch (e: any) {
+          console.log("IG fetch/upsert error:", e?.response?.data || e);
+        }
       }
     }
 
@@ -246,11 +319,6 @@ connectRouter.get("/meta/callback", async (req, res) => {
 /* Channels API                                          */
 /* ===================================================== */
 
-/**
- * GET /connect/channels
- * - إذا أرسلت tenant_id: يفلتر عليه
- * - إذا ما أرسلت: يرجّع كل الداتا
- */
 connectRouter.get("/channels", async (req, res) => {
   try {
     const tenant_id = String(req.query.tenant_id || "");
@@ -271,7 +339,6 @@ connectRouter.get("/channels", async (req, res) => {
     return res.status(500).json({ error: "failed_to_list_channels" });
   }
 });
-
 
 connectRouter.delete("/channels/:id", async (req, res) => {
   try {

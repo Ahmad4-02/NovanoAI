@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "../supabase/supabaseClient";
-import SortableCard from "../components/SortableCard";
+import SortableCard from "../components/Admission/SortableCard";
 import StudentDetailsModal from "../components/Admission/StudentDetailsModal";
 import styles from "./module/AdmissionBoard.module.css";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
@@ -153,7 +153,7 @@ export default function AdmissionBoard() {
           Diploma: st?.Diploma ?? null,
 
           RegistrarName: st?.RegistrarName ?? "",
-          ProgramName: st?.ProgramName ?? "",
+          ProgramName: st?.Major ?? "",
           UniversityName: st?.UniversityName ?? "",
           createdat: st?.createdat ?? "",
         };
